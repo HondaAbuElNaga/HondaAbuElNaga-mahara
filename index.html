@@ -1140,7 +1140,7 @@ function openDetail(i){
   if(graded && r.aiOverall!=null){const hi=r.aiOverall>=60;
     h+=`<div class="dom-block" style="border-right:3px solid ${hi?'var(--danger)':'var(--jade)'}">
       <b>✍️🤖 كشف الكتابة بالذكاء الاصطناعي:</b> <span style="font-weight:800;color:${hi?'var(--danger)':'var(--jade-deep)'}">${r.aiOverall}%</span>
-      <div class="dbe" style="color:var(--slate-2)">${hi?'مؤشر مرتفع — يُرجّح استخدام ذكاء اصطناعي (مؤشّر استرشادي وليس دليلاً قاطعاً).':'مؤشر منخفض — الإجابات تبدو أقرب للكتابة الشخصية.'}</div></div>`;}
+      <div class="dbe" style="color:var(--slate-2)">${hi?'مؤشر مرتفع — يُرجّح استخدام ذكاء اصطناعي .':'مؤشر منخفض — الإجابات تبدو أقرب للكتابة الشخصية.'}</div></div>`;}
   if(graded && r.gradeNotes)h+=`<div class="dom-block" style="border-right:3px solid var(--brass)"><b>🧠 ملاحظات المقيّم الآلي:</b><div class="dbe">${escapeHtml(r.gradeNotes)}</div></div>`;
   (r.test||[]).forEach((t,qi)=>{const cat=CATLBL[t.cat]||{t:'سؤال'};const sc=curEval.scores[qi];
     const af=(r.aiFlags&&r.aiFlags[qi]!=null)?r.aiFlags[qi]:null;
