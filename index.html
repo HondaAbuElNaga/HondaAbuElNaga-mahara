@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>منصّة تقييم المدرّبين — اكتشاف المهارات + الاختبار</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Almarai:wght@300;400;700;800&family=Reem+Kufi:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
+<style>
+  :root{
+    --ink:#101433;--ink-2:#181d47;--ink-3:#232a63;
+    --paper:#f6f2e8;--paper-2:#fffdf7;
+    --jade:#18a37f;--jade-deep:#0d6b53;--jade-soft:#d6efe6;
+    --brass:#c99a3f;--brass-light:#e7c885;
+    --slate:#565d80;--slate-2:#8b90ab;
+    --line:rgba(16,20,51,.10);--line-2:rgba(16,20,51,.06);
+    --danger:#c0463f;
+    --shadow:0 24px 60px -28px rgba(16,20,51,.45);
+    --shadow-sm:0 10px 30px -18px rgba(16,20,51,.5);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Almarai',system-ui,sans-serif;background:var(--paper);color:var(--ink);
+    line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  h1,h2,h3,.disp{font-family:'Cairo',sans-serif}
+  .kufi{font-family:'Reem Kufi',sans-serif}
+  button{font-family:inherit;cursor:pointer;border:none;background:none}
+  input,textarea,select{font-family:inherit}
+  ::selection{background:var(--brass-light)}
+
+  .screen{display:none;min-height:100vh}
+  .screen.active{display:block;animation:screenIn .55s cubic-bezier(.2,.8,.2,1)}
+  @keyframes screenIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  .guilloche{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5}
+  .guilloche svg{position:absolute}
+  .g-a{top:-24vmax;left:-18vmax;width:70vmax;height:70vmax;animation:spin 120s linear infinite}
+  .g-b{bottom:-30vmax;right:-22vmax;width:74vmax;height:74vmax;animation:spin 150s linear infinite reverse}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* WELCOME */
+  #welcome{position:relative;z-index:1;color:var(--paper);
+    background:radial-gradient(120% 90% at 80% -10%, #1c2358 0%, var(--ink) 55%, #0b0e26 100%)}
+  .hero-wrap{max-width:1080px;margin:0 auto;padding:46px 22px 70px}
+  .brandbar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .brandbar .lockup{display:flex;align-items:center;gap:14px}
+  .seal-mini{width:52px;height:52px;flex:0 0 auto}
+  .brandbar h4{font-family:'Cairo';font-weight:800;font-size:1.05rem}
+  .brandbar span{display:block;font-size:.72rem;color:var(--brass-light);font-weight:400;font-family:'Almarai'}
+  .admin-link{font-size:.78rem;border:1px solid rgba(255,255,255,.16);padding:8px 14px;
+    border-radius:100px;transition:.25s;color:#c9cce6}
+  .admin-link:hover{border-color:var(--brass);color:var(--brass-light)}
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;margin-top:38px}
+  .hero-eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:.8rem;font-weight:700;
+    color:var(--brass-light);letter-spacing:1px;margin-bottom:18px}
+  .hero-eyebrow::before{content:"";width:26px;height:1px;background:var(--brass)}
+  .hero h1{font-size:clamp(2rem,4.2vw,3.3rem);font-weight:900;line-height:1.2;letter-spacing:-.5px}
+  .hero h1 em{font-style:normal;color:var(--brass-light)}
+  .hero p.lede{margin-top:20px;font-size:1.04rem;color:#c6cae6;max-width:46ch}
+  .hero-flow{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+  .hero-flow .fx{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+    border-radius:14px;padding:12px 16px;font-size:.85rem}
+  .hero-flow .fx b{display:block;font-family:'Cairo';color:#fff;font-size:.95rem}
+  .hero-flow .fx small{color:var(--brass-light)}
+  .hero-flow .arrow{display:flex;align-items:center;color:var(--slate-2);font-size:1.2rem}
+  .seal-stage{display:flex;align-items:center;justify-content:center}
+  .seal-big{width:min(320px,78vw);height:min(320px,78vw)}
+  .ring-outer{animation:spin 44s linear infinite;transform-origin:center}
+  .ring-mid{animation:spin 30s linear infinite reverse;transform-origin:center}
+  .seal-float{animation:float 7s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+  .reg-card{position:relative;z-index:1;max-width:1080px;margin:-30px auto 0;padding:0 22px 80px}
+  .card{background:var(--paper-2);border-radius:26px;box-shadow:var(--shadow);
+    border:1px solid var(--line-2);overflow:hidden;color:var(--ink)}
+  .card-head{padding:26px 30px 20px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;gap:14px}
+  .step-dot{width:30px;height:30px;border-radius:50%;background:var(--jade);color:#fff;
+    display:grid;place-items:center;font-weight:800;font-family:'Cairo';flex:0 0 auto}
+  .card-head h2{font-size:1.25rem;font-weight:800}
+  .card-head p{font-size:.85rem;color:var(--slate)}
+  .card-body{padding:28px 30px 32px}
+  .field{margin-bottom:20px}
+  .field label{display:block;font-weight:700;margin-bottom:8px;font-size:.94rem}
+  .field label .req{color:var(--danger)}
+  .control{width:100%;padding:14px 16px;border:1.6px solid var(--line);border-radius:14px;
+    background:#fff;font-size:1rem;color:var(--ink);transition:.2s}
+  .control:focus{outline:none;border-color:var(--jade);box-shadow:0 0 0 4px var(--jade-soft)}
+  select.control{appearance:none;padding-left:44px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2318a37f' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:left 16px center}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .diploma-label{display:block;font-weight:700;margin-bottom:12px;font-size:.94rem}
+  .diploma-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+  .dip{position:relative;text-align:right;padding:16px 16px 16px 44px;border:1.6px solid var(--line);
+    border-radius:15px;background:#fff;transition:.22s;display:flex;flex-direction:column;gap:4px}
+  .dip:hover{border-color:var(--brass);transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+  .dip .ic{font-size:1.25rem}
+  .dip b{font-weight:800;font-size:.95rem;font-family:'Cairo'}
+  .dip small{color:var(--slate);font-size:.76rem;line-height:1.4}
+  .dip .check{position:absolute;top:14px;left:14px;width:22px;height:22px;border-radius:50%;
+    border:2px solid var(--line);display:grid;place-items:center;transition:.2s}
+  .dip.sel{border-color:var(--jade);background:linear-gradient(180deg,var(--jade-soft),#fff)}
+  .dip.sel .check{background:var(--jade);border-color:var(--jade)}
+  .dip.sel .check::after{content:"✓";color:#fff;font-size:.8rem;font-weight:900}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 30px;
+    border-radius:100px;font-weight:800;font-family:'Cairo';font-size:1.02rem;transition:.22s;
+    background:var(--jade);color:#fff;box-shadow:0 12px 28px -12px var(--jade-deep)}
+  .btn:hover{background:var(--jade-deep);transform:translateY(-2px)}
+  .btn.ghost{background:transparent;color:var(--ink);box-shadow:none;border:1.6px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--ink);background:var(--paper);transform:none}
+  .btn.brass{background:var(--brass);box-shadow:0 12px 28px -12px var(--brass)}
+  .btn.brass:hover{background:#b5872f}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .form-actions{display:flex;gap:12px;margin-top:8px}
+  .err-msg{color:var(--danger);font-size:.85rem;font-weight:700;margin-top:6px;display:none}
+  .err-msg.show{display:block;animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  /* ASSESSMENT */
+  #assess{position:relative;z-index:1;background:var(--paper);min-height:100vh}
+  .assess-top{position:sticky;top:0;z-index:5;background:rgba(246,242,232,.86);
+    backdrop-filter:blur(12px);border-bottom:1px solid var(--line-2)}
+  .assess-top .inner{max-width:900px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:16px}
+  .prog-seal{width:46px;height:46px;flex:0 0 auto}
+  .prog-meta{flex:1;min-width:0}
+  .prog-meta .who{font-weight:800;font-family:'Cairo';font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phase-tag{font-size:.75rem;font-weight:800;padding:2px 10px;border-radius:100px;display:inline-block}
+  .phase-1{background:#e6e2f6;color:#4b3f8a}
+  .phase-2{background:var(--jade-soft);color:var(--jade-deep)}
+  .prog-count{font-family:'Cairo';font-weight:800;color:var(--slate);font-size:.9rem;white-space:nowrap}
+  .prog-bar{height:6px;background:var(--line);border-radius:100px;overflow:hidden;margin-top:5px}
+  .prog-fill{height:100%;width:0;background:linear-gradient(90deg,var(--jade),var(--brass));
+    border-radius:100px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .assess-stage{max-width:760px;margin:0 auto;padding:36px 22px 120px}
+
+  .intro-card{background:linear-gradient(160deg,var(--ink),var(--ink-2));color:var(--paper);
+    border-radius:24px;padding:34px 32px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .intro-card .ic-seal{position:absolute;left:-40px;top:-40px;width:180px;height:180px;opacity:.13}
+  .intro-card .eyebrow{color:var(--brass-light);font-weight:700;font-size:.82rem;letter-spacing:1px}
+  .intro-card h2{font-size:1.8rem;font-weight:900;margin:8px 0 14px}
+  .intro-card p{color:#cfd2ec;font-size:1rem}
+  .intro-card ul{list-style:none;margin:20px 0 26px;display:grid;gap:10px}
+  .intro-card li{display:flex;gap:11px;align-items:flex-start;color:#e4e6f6;font-size:.94rem}
+  .intro-card li i{color:var(--jade);font-style:normal;font-weight:900;margin-top:1px}
+
+  .q-card{background:var(--paper-2);border:1px solid var(--line-2);border-radius:24px;
+    padding:32px 30px;box-shadow:var(--shadow-sm)}
+  .q-enter{animation:qIn .5s cubic-bezier(.2,.8,.2,1)}
+  @keyframes qIn{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+  .q-exit{animation:qOut .3s ease forwards}
+  @keyframes qOut{to{opacity:0;transform:translateX(26px)}}
+  .q-kicker{display:inline-flex;align-items:center;gap:8px;font-size:.76rem;font-weight:800;
+    letter-spacing:.5px;padding:6px 13px;border-radius:100px;margin-bottom:16px}
+  .k-discover{background:#e6e2f6;color:#4b3f8a}
+  .k-general{background:var(--jade-soft);color:var(--jade-deep)}
+  .k-tech{background:#efe6d0;color:#8a6a1e}
+  .k-behavior{background:#f3e2ea;color:#8a3a5e}
+  .q-text{font-family:'Cairo';font-weight:800;font-size:1.32rem;line-height:1.5;letter-spacing:-.3px}
+  .q-hint{color:var(--slate);font-size:.9rem;margin-top:8px}
+  .q-input{margin-top:22px}
+  textarea.control{min-height:150px;resize:vertical;line-height:1.7}
+  .char-note{text-align:left;font-size:.78rem;color:var(--slate-2);margin-top:6px}
+
+  /* domain multi-select */
+  .dom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:11px;margin-top:20px}
+  .dom{position:relative;text-align:center;padding:20px 12px 16px;border:1.6px solid var(--line);
+    border-radius:16px;background:#fff;transition:.2s;cursor:pointer}
+  .dom:hover{border-color:var(--brass);transform:translateY(-3px);box-shadow:var(--shadow-sm)}
+  .dom .di{font-size:1.9rem;display:block}
+  .dom b{display:block;font-family:'Cairo';font-weight:800;font-size:.85rem;margin-top:8px;line-height:1.35}
+  .dom.sel{border-color:var(--jade);background:linear-gradient(180deg,var(--jade-soft),#fff);box-shadow:0 0 0 3px rgba(24,163,127,.15)}
+  .dom.sel::after{content:"✓";position:absolute;top:9px;left:11px;width:20px;height:20px;background:var(--jade);
+    color:#fff;border-radius:50%;font-size:.72rem;font-weight:900;display:grid;place-items:center}
+  .dom-tip{margin-top:14px;font-size:.85rem;color:var(--slate);background:var(--jade-soft);
+    padding:11px 15px;border-radius:12px}
+
+  /* domain detail */
+  .dd-head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+  .dd-head .em{font-size:2rem}
+  .dd-sub{font-weight:700;font-size:.95rem;margin:22px 0 4px}
+  .dd-sub .op{color:var(--slate-2);font-weight:400;font-size:.82rem}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  .chip{padding:10px 16px;border:1.6px solid var(--line);border-radius:100px;font-weight:700;
+    font-size:.9rem;background:#fff;transition:.18s;user-select:none}
+  .chip:hover{border-color:var(--brass)}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chip.on::before{content:"✓ "}
+  .seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .seg button{flex:1;min-width:88px;padding:13px 10px;border:1.6px solid var(--line);border-radius:12px;
+    font-weight:800;font-family:'Cairo';background:#fff;font-size:.9rem;transition:.18s}
+  .seg button:hover{border-color:var(--brass)}
+  .seg button.on{background:var(--jade);color:#fff;border-color:var(--jade)}
+
+  .drop{border:2px dashed var(--jade);border-radius:18px;background:var(--jade-soft);
+    padding:30px 20px;text-align:center;transition:.2s;cursor:pointer;margin-top:8px}
+  .drop:hover,.drop.hot{background:#c8eadd;border-color:var(--jade-deep)}
+  .drop .du-ic{font-size:2rem}
+  .drop b{display:block;font-family:'Cairo';font-weight:800;margin-top:6px}
+  .drop small{color:var(--slate)}
+  .file-list{margin-top:14px;display:grid;gap:8px}
+  .file-row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px;font-size:.88rem}
+  .file-row .fx{width:34px;height:34px;border-radius:9px;background:var(--jade-soft);
+    display:grid;place-items:center;color:var(--jade-deep);font-weight:800;flex:0 0 auto}
+  .file-row .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+  .file-row .fs{color:var(--slate-2);font-size:.78rem}
+  .file-row .rm{color:var(--danger);font-weight:800;padding:4px 8px;border-radius:8px}
+  .file-row .rm:hover{background:#fbe9e8}
+
+  .q-actions{display:flex;justify-content:space-between;gap:12px;margin-top:26px}
+  .req-flag{color:var(--danger);font-size:.85rem;font-weight:700;margin-top:12px;display:none}
+  .req-flag.show{display:block;animation:shake .4s}
+
+  .done-wrap{max-width:640px;margin:0 auto;padding:80px 22px;text-align:center}
+  .done-seal{width:130px;height:130px;margin:0 auto 8px;animation:pop .7s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  .done-wrap h2{font-size:2rem;font-weight:900;margin-top:14px}
+  .done-wrap p{color:var(--slate);font-size:1.05rem;margin-top:10px}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+
+  /* ANALYTICS */
+  #analytics{position:relative;z-index:1;background:var(--paper);min-height:100vh}
+  .an-top{background:linear-gradient(160deg,var(--ink),var(--ink-2));color:var(--paper);padding:30px 0}
+  .an-top .inner{max-width:1120px;margin:0 auto;padding:0 22px;display:flex;align-items:center;
+    justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .an-top h2{font-size:1.6rem;font-weight:900}
+  .an-top p{color:#c6cae6;font-size:.9rem}
+  .an-body{max-width:1120px;margin:0 auto;padding:26px 22px 90px}
+  .gate{max-width:420px;margin:12vh auto;padding:0 22px}
+  .gate .card-body{text-align:center}
+  .gate .lock{width:70px;height:70px;margin:0 auto 14px}
+  .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+  .stat{background:var(--paper-2);border:1px solid var(--line-2);border-radius:18px;padding:20px}
+  .stat b{display:block;font-family:'Cairo';font-weight:900;font-size:2rem;color:var(--ink)}
+  .stat.jade b{color:var(--jade-deep)} .stat.brass b{color:var(--brass)} .stat.plum b{color:#6b3fa0}
+  .stat small{color:var(--slate);font-weight:700;font-size:.82rem}
+
+  .skillmap{background:var(--paper-2);border:1px solid var(--line-2);border-radius:18px;padding:20px 22px;margin-bottom:22px}
+  .skillmap h3{font-size:1.05rem;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .bar-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .bar-row .bl{width:190px;font-size:.85rem;font-weight:700;flex:0 0 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar-track{flex:1;height:22px;background:var(--line-2);border-radius:100px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--jade),var(--brass));border-radius:100px;
+    display:flex;align-items:center;justify-content:flex-start;padding-right:10px;color:#fff;
+    font-weight:800;font-size:.75rem;font-family:'Cairo';transition:width .8s cubic-bezier(.2,.8,.2,1)}
+
+  .an-controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+  .an-controls .control{width:auto;flex:1;min-width:200px}
+  .an-controls select.control{min-width:190px;flex:0 0 auto}
+  .sub-grid{display:grid;gap:14px}
+  .sub-card{background:var(--paper-2);border:1px solid var(--line-2);border-radius:18px;padding:18px 20px;transition:.2s;cursor:pointer}
+  .sub-card:hover{border-color:var(--jade);box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+  .sub-card .row1{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .sub-card .name{font-family:'Cairo';font-weight:800;font-size:1.08rem}
+  .sub-card .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .tag{font-size:.76rem;font-weight:700;padding:4px 11px;border-radius:100px;background:var(--line-2);color:var(--slate)}
+  .tag.jade{background:var(--jade-soft);color:var(--jade-deep)}
+  .tag.brass{background:#f2e6c9;color:#8a6a1e}
+  .tag.plum{background:#e6e2f6;color:#4b3f8a}
+  .sub-card .when{color:var(--slate-2);font-size:.8rem}
+  .empty{text-align:center;padding:60px 20px;color:var(--slate)}
+  .empty .em-seal{width:90px;height:90px;margin:0 auto 14px;opacity:.5}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(16,20,51,.5);backdrop-filter:blur(4px);z-index:60;
+    display:none;align-items:flex-start;justify-content:center;padding:26px 16px;overflow-y:auto}
+  .modal-bg.show{display:flex;animation:fadeIn .25s}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .modal{background:var(--paper-2);border-radius:22px;max-width:780px;width:100%;box-shadow:var(--shadow);overflow:hidden;animation:screenIn .35s}
+  .modal-head{background:linear-gradient(160deg,var(--ink),var(--ink-2));color:var(--paper);padding:24px 28px;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+  .modal-head h3{font-size:1.4rem;font-weight:900}
+  .modal-head .mh-meta{color:#c6cae6;font-size:.85rem;margin-top:4px}
+  .modal-close{color:#fff;font-size:1.5rem;line-height:1;padding:4px 10px;border-radius:10px}
+  .modal-close:hover{background:rgba(255,255,255,.12)}
+  .modal-body{padding:22px 28px 30px;max-height:66vh;overflow-y:auto}
+  .sec-h{font-family:'Cairo';font-weight:900;font-size:1.1rem;margin:22px 0 12px;padding-bottom:8px;
+    border-bottom:2px solid var(--line-2);display:flex;align-items:center;gap:8px}
+  .sec-h:first-child{margin-top:0}
+  .dom-block{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+  .dom-block .dbh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .dom-block .dbt{font-weight:800;font-family:'Cairo';font-size:.98rem}
+  .lvl-pill{font-size:.72rem;font-weight:800;padding:3px 12px;border-radius:100px;background:var(--jade);color:#fff}
+  .dom-block .dbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .mini{font-size:.75rem;background:var(--jade-soft);color:var(--jade-deep);padding:3px 10px;border-radius:100px;font-weight:700}
+  .dom-block .dbe{color:var(--slate);font-size:.88rem;margin-top:9px;white-space:pre-wrap}
+  .qa{margin-bottom:20px;border-right:3px solid var(--jade);padding-right:14px}
+  .qa .cat{font-size:.7rem;font-weight:800;color:var(--jade-deep)}
+  .qa .qq{font-weight:800;font-family:'Cairo';color:var(--ink);font-size:.98rem;margin:2px 0 5px}
+  .qa .aa{color:var(--slate);white-space:pre-wrap;font-size:.95rem}
+  .qa .aa.empty-a{color:var(--slate-2);font-style:italic}
+  .cert-thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  .cert-thumbs a{display:flex;align-items:center;gap:8px;background:var(--jade-soft);border-radius:10px;
+    padding:9px 13px;font-size:.85rem;font-weight:700;color:var(--jade-deep);text-decoration:none;border:1px solid rgba(24,163,127,.25)}
+  .cert-thumbs a:hover{background:#c8eadd}
+  .cert-thumbs img{width:44px;height:44px;object-fit:cover;border-radius:8px}
+  .score-badge{font-size:.75rem;font-weight:800;padding:4px 11px;border-radius:100px}
+  .sb-pass{background:#dff3ea;color:#0d6b53}
+  .sb-fail{background:#fbe4e2;color:#b3352f}
+  .sb-none{background:#eee9dc;color:#8a7a4a}
+  .tag.hit{background:#e6e2f6;color:#4b3f8a;box-shadow:0 0 0 2px rgba(107,63,160,.25)}
+  .score-box{margin-top:10px}
+  .score-box .sl{font-size:.8rem;font-weight:700;color:var(--slate)}
+  .score-seg{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .score-seg button{width:40px;height:40px;border:1.6px solid var(--line);border-radius:10px;font-weight:800;
+    font-family:'Cairo';background:#fff;transition:.15s}
+  .score-seg button:hover{border-color:var(--brass)}
+  .score-seg button.on{background:var(--jade);color:#fff;border-color:var(--jade)}
+  .eval-bar{position:sticky;bottom:-30px;background:var(--paper-2);border-top:2px solid var(--line-2);
+    padding:16px 0 6px;margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .eval-score{font-family:'Cairo';font-weight:900;font-size:1.5rem}
+  .eval-note{width:100%;min-height:54px}
+
+  .toast{position:fixed;bottom:26px;right:26px;background:var(--ink);color:#fff;padding:14px 20px;border-radius:14px;
+    font-weight:700;z-index:80;box-shadow:var(--shadow);transform:translateY(120px);transition:.4s;font-size:.9rem}
+  .toast.show{transform:none}
+  footer.app-foot{text-align:center;padding:24px;color:var(--slate-2);font-size:.8rem;position:relative;z-index:1}
+
+  @media (max-width:820px){
+    .hero{grid-template-columns:1fr;gap:26px}.seal-stage{order:-1}
+    .seal-big{width:min(240px,60vw);height:min(240px,60vw)}
+    .grid-2{grid-template-columns:1fr}.bar-row .bl{width:120px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s!important;transition-duration:.001s!important}
+    .g-a,.g-b,.ring-outer,.ring-mid,.seal-float{animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="guilloche" aria-hidden="true">
+  <svg class="g-a" viewBox="0 0 400 400"><g fill="none" stroke="#c99a3f" stroke-width=".5" opacity=".5">
+    <circle cx="200" cy="200" r="60"/><circle cx="200" cy="200" r="90"/><circle cx="200" cy="200" r="120"/>
+    <circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="180"/>
+    <path d="M200 20 A180 180 0 0 1 380 200" stroke-dasharray="2 6"/><path d="M20 200 A180 180 0 0 1 200 20" stroke-dasharray="2 6"/>
+  </g></svg>
+  <svg class="g-b" viewBox="0 0 400 400"><g fill="none" stroke="#18a37f" stroke-width=".5" opacity=".45">
+    <circle cx="200" cy="200" r="70"/><circle cx="200" cy="200" r="110"/><circle cx="200" cy="200" r="150"/>
+    <circle cx="200" cy="200" r="190" stroke-dasharray="3 5"/>
+  </g></svg>
+</div>
+
+<!-- WELCOME -->
+<section class="screen active" id="welcome">
+  <div class="hero-wrap">
+    <div class="brandbar">
+      <div class="lockup">
+        <svg class="seal-mini" viewBox="0 0 100 100" id="sealMini"></svg>
+        <div><h4 id="brandName">منصّة تقييم المدرّبين</h4><span>خريطة مهارات + اختبار تخصصي</span></div>
+      </div>
+      <span style="font-size:.72rem;color:var(--slate-2)">تقييم كفاءات المدرّبين</span>
+    </div>
+
+    <div class="hero seal-float">
+      <div>
+        <div class="hero-eyebrow">اكتشاف المهارات • Skills Discovery + Assessment</div>
+        <h1>نكتشف <em>كل مهاراتك</em><br>بعدها نختبر تخصصك</h1>
+        <p class="lede">رحلة تفاعلية تكشف كل ما تُتقنه — حتى خارج الدبلوم الذي تدرّسه — ثم اختبار تخصصي بأسئلة تتغيّر في كل مرة.</p>
+        <div class="hero-flow">
+          <div class="fx"><b>1 · الرحلة</b><small>مهاراتك خارج تخصصك</small></div>
+          <div class="arrow">←</div>
+          <div class="fx"><b>2 · الاختبار</b><small>أسئلة تخصصك</small></div>
+          <div class="arrow">←</div>
+          <div class="fx"><b>3 · التحليل</b><small>يطّلع عليه المشرف</small></div>
+        </div>
+      </div>
+      <div class="seal-stage"><svg class="seal-big" viewBox="0 0 300 300" id="sealBig"></svg></div>
+    </div>
+  </div>
+
+  <div class="reg-card">
+    <div class="card">
+      <div class="card-head"><div class="step-dot">1</div>
+        <div><h2>بيانات المدرّب</h2><p>عبّي بياناتك واختر الدبلوم اللي بتدرّسه</p></div></div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="field"><label>الاسم الكامل <span class="req">*</span></label>
+            <input class="control" id="fName" placeholder="مثال: د. محمد العتيبي" /></div>
+          <div class="field"><label>رقم الهوية <span class="req">*</span></label>
+            <input class="control" id="fId" inputmode="numeric" maxlength="10" placeholder="10 أرقام" /></div>
+        </div>
+        <div class="field"><label>الفرع <span class="req">*</span></label>
+          <select class="control" id="fBranch"><option value="">— اختر الفرع —</option></select></div>
+        <div class="field"><span class="diploma-label">الدبلوم الذي تدرّسه <span class="req">*</span></span>
+          <div class="diploma-grid" id="dipGrid"></div></div>
+        <div class="err-msg" id="regErr">من فضلك أكمل كل الحقول المطلوبة واختر دبلوماً.</div>
+        <div class="form-actions"><button class="btn" onclick="startJourney()">ابدأ الرحلة ←</button></div>
+      </div>
+    </div>
+  </div>
+  <footer class="app-foot">© منصّة تقييم المدرّبين — نموذج تجريبي قابل للتخصيص</footer>
+</section>
+
+<!-- ASSESSMENT -->
+<section class="screen" id="assess">
+  <div class="assess-top"><div class="inner">
+    <svg class="prog-seal" viewBox="0 0 100 100" id="progSeal"></svg>
+    <div class="prog-meta">
+      <div class="who" id="whoName">—</div>
+      <div><span class="phase-tag phase-1" id="phaseTag">الجزء 1 · اكتشاف المهارات</span></div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+    </div>
+    <div class="prog-count" id="progCount">0 / 0</div>
+  </div></div>
+  <div class="assess-stage" id="assessStage"></div>
+</section>
+
+<!-- ANALYTICS -->
+<section class="screen" id="analytics">
+  <div id="gate" class="gate">
+    <div class="card"><div class="card-body">
+      <svg class="lock" viewBox="0 0 100 100" id="lockSeal"></svg>
+      <h2 style="font-size:1.4rem;font-weight:900">لوحة التحليل</h2>
+      <p id="gateSub" style="color:var(--slate);margin:8px 0 18px">مخصّصة للمشرف — أدخل كلمة المرور.</p>
+      <input class="control" id="gateEmail" type="email" placeholder="بريد المشرف" style="text-align:center;margin-bottom:12px;display:none"/>
+      <input class="control" id="gatePass" type="password" placeholder="كلمة المرور" style="text-align:center;margin-bottom:12px"/>
+      <div class="err-msg" id="gateErr">كلمة المرور غير صحيحة.</div>
+      <div id="gateInfo" style="font-size:.8rem;color:var(--slate-2);margin-bottom:12px"></div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn" id="gateBtn" onclick="checkGate()">دخول</button>
+        <button class="btn ghost" onclick="showScreen('welcome')">رجوع</button>
+      </div>
+    </div></div>
+  </div>
+  <div id="dash" style="display:none">
+    <div class="an-top"><div class="inner">
+      <div><h2>📊 لوحة تحليل الإجابات</h2><p>خريطة المهارات + إجابات الاختبار لكل مدرّب</p></div>
+      <div style="display:flex;gap:10px">
+        <button class="btn brass" onclick="exportData()">⬇︎ تصدير Excel</button>
+        <button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.25)" onclick="exitDash()">خروج ⏻</button>
+      </div>
+    </div></div>
+    <div class="an-body">
+      <div id="aiBanner" style="display:none;background:linear-gradient(160deg,var(--ink),var(--ink-2));color:var(--paper);border-radius:16px;padding:16px 20px;margin-bottom:18px;font-weight:700"></div>
+      <div class="stat-row" id="statRow"></div>
+      <div class="skillmap" id="skillMap"></div>
+      <div class="an-controls">
+        <input class="control" id="anSearch" placeholder="ابحث بالاسم أو رقم الهوية…" oninput="renderList()"/>
+        <select class="control" id="anSkill" onchange="renderList()"><option value="">🎯 كل المهارات / المجالات</option></select>
+        <select class="control" id="anLevel" onchange="renderList()">
+          <option value="">أي مستوى</option><option value="مبتدئ">مبتدئ فأعلى</option>
+          <option value="متوسط">متوسط فأعلى</option><option value="متقدم">متقدم فأعلى</option><option value="خبير">خبير فقط</option>
+        </select>
+        <select class="control" id="anDip" onchange="renderList()"><option value="">كل الدبلومات</option></select>
+        <select class="control" id="anBranch" onchange="renderList()"><option value="">كل الفروع</option></select>
+      </div>
+      <div class="sub-grid" id="subGrid"></div>
+    </div>
+  </div>
+</section>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head"><div><h3 id="mName">—</h3><div class="mh-meta" id="mMeta">—</div></div>
+      <button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+/* ================= CONFIG ================= */
+const BRAND="منصّة تقييم المدرّبين";
+
+/* ====== إعداد Supabase (التخزين الحقيقي) ======
+   1) اعمل مشروع على supabase.com
+   2) من Project Settings → API انسخ:  Project URL  و  anon public key
+   3) الصقهم هنا. لو سيبتهم فاضيين، التطبيق يشتغل كنسخة تجريبية بدون تخزين مشترك. */
+const SUPABASE_URL="https://wlvqwcluaujvpaoinytb.supabase.co";        // مثال: https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY="sb_publishable_7DVC1RRNs64a2x-7Q1IGZw_wNAvOhzy";   // anon public key
+const USE_SUPABASE = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+const sb = USE_SUPABASE ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
+
+// يُستخدم فقط في النسخة التجريبية بدون Supabase (كلمة المرور = admin1234)
+const ADMIN_PASSWORD_HASH="ac9689e2272427085e35b9d3e3e8bed88cb3434828b43b86fc0596cad4c6e270";
+const MAX_ATTEMPTS=5;                 // عدد المحاولات قبل القفل
+const LOCK_MINUTES=5;                 // مدة القفل بالدقائق
+const PASS_THRESHOLD=60;              // نسبة النجاح في الاختبار %
+const MIN_WORDS=10;                   // الحد الأدنى لعدد كلمات الإجابة المطلوبة
+const GRADE_FN="grade";              // اسم Supabase Edge Function اللي بتقيّم بالـLLM
+const TECH_PER_SESSION=6;             // أسئلة تقنية عشوائية / جلسة
+const BEHAVIOR_PER_SESSION=4;         // أسئلة سلوكية عشوائية / جلسة
+
+const BRANCHES=[
+  "فرع الرياض — حي الحمراء","فرع الرياض — حي الأندلس","فرع الدمام — حي الزهور",
+  "فرع الدمام — حي الشاطئ الغربي","فرع حفر الباطن — حي الواحة","فرع حفر الباطن — حي المصيف",
+  "فرع خميس مشيط — حي الظرفة","فرع خميس مشيط — سكوير","فرع المدينة المنورة","فرع سكاكا — الجوف"];
+
+const DIPLOMAS={
+  nursing:{icon:"🩺",name:"إدارة التمريض",desc:"قيادة الفرق التمريضية وإدارة الأقسام ومعايير سلامة المريض والجودة."},
+  cyber:{icon:"🛡️",name:"الأمن السيبراني",desc:"حماية الأنظمة والشبكات والاستجابة للحوادث واختبار الاختراق."},
+  safety:{icon:"⛑️",name:"إدارة السلامة",desc:"تقييم المخاطر وثقافة السلامة والطوارئ ومعايير OSHA/NEBOSH."},
+  hr:{icon:"👥",name:"إدارة الموارد البشرية",desc:"التوظيف وتقييم الأداء والاحتفاظ بالمواهب وعلاقات الموظفين."},
+  accounting:{icon:"📒",name:"المحاسبة",desc:"القيود والقوائم المالية والتسويات والضريبة والتحليل المالي."},
+  ai:{icon:"🤖",name:"الذكاء الاصطناعي",desc:"التعلّم الآلي والعميق وبناء النماذج وتقييمها والنماذج اللغوية."},
+  hospital:{icon:"🏥",name:"إدارة المستشفيات والخدمات الصحية",desc:"إدارة الأقسام والموارد وتدفّق المرضى وجودة الخدمة والاعتماد."},
+  law:{icon:"⚖️",name:"القانون",desc:"الأنظمة والعقود والمسؤولية وصياغة المذكرات وأخلاقيات المهنة."},
+  business:{icon:"📈",name:"إدارة الأعمال",desc:"الاستراتيجية ونماذج العمل وتحليل السوق واتخاذ القرار والأزمات."},
+  office:{icon:"🗂️",name:"الإدارة المكتبية",desc:"التنظيم وإدارة المواعيد والمراسلات والأدوات المكتبية الرقمية."},
+  workexp:{icon:"✨",name:"إدارة تجربة العمل",desc:"تصميم رحلة الموظف وقياس التجربة وتحويلها لمبادرات ترفع الرضا."},
+};
+
+/* ===== DOMAINS (المهارات خارج التخصص) ===== */
+const DOMAINS={
+  it:{icon:"💻",name:"الحاسب وتقنية المعلومات",skills:["صيانة الأجهزة","أنظمة Windows","Linux","حزمة Office","تركيب البرامج","الدعم الفني","الحوسبة السحابية","النسخ الاحتياطي"]},
+  network:{icon:"🌐",name:"الشبكات والاتصالات",skills:["تأسيس الشبكات","إعداد الراوتر/السويتش","إدارة Wi-Fi","بروتوكولات TCP/IP","أمن الشبكات","استكشاف الأعطال","VPN","المراقبة"]},
+  program:{icon:"⌨️",name:"البرمجة والتطوير",skills:["HTML/CSS","JavaScript","Python","تطوير مواقع","تطبيقات الجوال","قواعد بيانات SQL","Git","الأتمتة"]},
+  design:{icon:"🎨",name:"التصميم والمونتاج",skills:["فوتوشوب","إليستريتور","UI/UX","مونتاج فيديو","موشن جرافيك","تصميم العروض","الهوية البصرية","Canva"]},
+  data:{icon:"📊",name:"البيانات والتحليل",skills:["Excel متقدم","Power BI","تحليل البيانات","إعداد التقارير","Google Sheets","الإحصاء","لوحات المؤشرات"]},
+  marketing:{icon:"📣",name:"التسويق والسوشيال ميديا",skills:["إدارة حسابات التواصل","التسويق الرقمي","صناعة المحتوى","الإعلانات الممولة","SEO","التصوير","الكتابة الإعلانية"]},
+  lang:{icon:"🗣️",name:"اللغات والترجمة",skills:["الإنجليزية","لغة أخرى","الترجمة","التحرير اللغوي","الإلقاء بلغة ثانية"]},
+  training:{icon:"🎓",name:"التدريب والإلقاء",skills:["تصميم المناهج","مهارات العرض","التدريب الإلكتروني","تقييم المتدربين","إدارة القاعة","تيسير الورش"]},
+  mgmt:{icon:"📋",name:"الإدارة والقيادة",skills:["إدارة المشاريع","قيادة الفرق","التخطيط الاستراتيجي","إدارة الوقت","حل المشكلات","إدارة الاجتماعات"]},
+  finance:{icon:"💰",name:"المحاسبة والمالية",skills:["المحاسبة","برامج محاسبية","الميزانيات","الضرائب/الزكاة","التحليل المالي","المشتريات"]},
+  hr:{icon:"🧑‍💼",name:"الموارد البشرية",skills:["التوظيف","تقييم الأداء","أنظمة العمل","التطوير والتدريب","كشوف الرواتب"]},
+  safety:{icon:"⛑️",name:"الصحة والسلامة",skills:["الإسعافات الأولية","السلامة المهنية","تقييم المخاطر","خطط الطوارئ","معدات الوقاية"]},
+  sales:{icon:"🤝",name:"المبيعات وخدمة العملاء",skills:["المبيعات","التفاوض","خدمة العملاء","إدارة العلاقات","إدارة الشكاوى","نقاط البيع"]},
+  writing:{icon:"✍️",name:"الكتابة والمحتوى",skills:["كتابة المقالات","التدقيق اللغوي","المحتوى التسويقي","التقارير الرسمية","المراسلات"]},
+  media:{icon:"🎬",name:"الإنتاج والإعلام",skills:["التصوير الفوتوغرافي","تصوير الفيديو","المونتاج","الإخراج","التقديم"]},
+};
+const LEVELS=["مبتدئ","متوسط","متقدم","خبير"];
+const LEVEL_VAL={"مبتدئ":25,"متوسط":50,"متقدم":75,"خبير":100};
+
+const SOFT_SKILLS=["التواصل","القيادة","العمل الجماعي","حل المشكلات","إدارة الوقت","التفكير النقدي",
+  "المرونة والتكيّف","الذكاء العاطفي","التفاوض","العرض والإلقاء","إدارة الضغوط","التنظيم","الإقناع","اتخاذ القرار"];
+
+/* ===== بنك الأسئلة التقنية (الجزء الثاني) ===== */
+const TECH={
+  nursing:["كيف تخطّط لجدول مناوبات فريق تمريضي في قسم يعاني نقصاً في الكوادر مع الحفاظ على الجودة؟","ما مؤشرات الأداء (KPIs) لقياس جودة الرعاية التمريضية في قسمك؟","كيف تتعامل مع خطأ دوائي ارتكبه أحد أفراد فريقك؟","اشرح دورك في تطبيق معايير سلامة المريض والاعتماد (CBAHI/JCI).","كيف توازن بين الميزانية المحدودة واحتياجات القسم؟","ما خطتك لتقليل معدّل دوران الممرّضين ورفع رضاهم؟","كيف تدير خلافاً بين ممرّض وطبيب حول خطة رعاية؟","كيف تُدخل الممارسة المبنية على الأدلة في روتين القسم؟","كيف تدرّب الممرّضين الجدد وتقيّم كفاءتهم؟","كيف تتعامل مع نقص حاد في المستلزمات أثناء مناوبة حرجة؟","اشرح كيف تطبّق مبادئ مكافحة العدوى في قسمك.","كيف تدير التوثيق التمريضي وتضمن دقته وسرّيته؟","ما خطتك للتعامل مع ممرّض ضعيف الأداء بشكل متكرّر؟","كيف تقود فريقك أثناء حالة طوارئ (كود أزرق)؟","كيف توازن بين احتياجات المرضى ورضا أسرهم وضغط العمل؟","اشرح كيف تخطّط للتحوّل الرقمي في التوثيق التمريضي.","كيف تحدّد الاحتياج التدريبي لفريقك وتبني خطة تطوير؟","كيف تدير فريقاً متعدّد الجنسيات والثقافات في القسم؟"],
+  cyber:["اشرح الفرق بين IDS و IPS ومتى تستخدم كلاً منهما.","كيف تتعامل مع حادثة اختراق من الاكتشاف حتى التعافي؟","ما خطواتك لتأمين شبكة مؤسسة صغيرة بميزانية محدودة؟","اشرح هجوم التصيّد (Phishing) وكيف تبني وعياً لمواجهته.","ما الفرق بين التشفير المتماثل وغير المتماثل بمثال؟","كيف تُجري اختبار اختراق وما مراحله؟","اشرح مبدأ الثقة الصفرية (Zero Trust) وتطبيقه.","أيّ ثغرات OWASP Top 10 تراها الأخطر ولماذا؟","كيف تشرح مفهوم الـ SIEM لطلاب مبتدئين بمثال واقعي؟","اشرح الفرق بين التهديد والثغرة والمخاطرة.","كيف تؤمّن بيئة عمل عن بُعد للموظفين؟","ما هو هجوم رجل في المنتصف (MITM) وكيف تمنعه؟","اشرح دورة حياة الاستجابة للحوادث (NIST) باختصار.","كيف تتعامل مع هجوم فدية (Ransomware) وقع فعلاً؟","ما الفرق بين المصادقة والتفويض (Authentication vs Authorization)؟","كيف تطبّق سياسة كلمات مرور قوية وإدارة صلاحيات؟","اشرح مفهوم الجدار الناري وأنواعه.","كيف تبني خطة نسخ احتياطي واستعادة بعد الكوارث؟"],
+  safety:["كيف تُجري تقييم مخاطر لموقع عمل صناعي؟","اشرح خطوات التحقيق في حادث عمل واستخلاص الدروس.","ما الفرق بين الخطر (Hazard) والمخاطرة (Risk) بأمثلة؟","كيف تبني ثقافة سلامة داخل مؤسسة غير ملتزمة؟","اشرح هرم السيطرة على المخاطر بمثال.","ما معايير OSHA/NEBOSH التي تعتمدها في تدريبك؟","كيف تُعدّ خطة إخلاء وطوارئ لمبنى متعدد الطوابق؟","كيف تقنع الإدارة العليا بالاستثمار في السلامة؟","كيف تقيس أداء السلامة عبر مؤشرات استباقية وتفاعلية؟","كيف تُجري تدقيق سلامة (Safety Audit) دوري؟","اشرح نظام تصاريح العمل (Permit to Work).","كيف تتعامل مع موظف يرفض ارتداء معدات الوقاية؟","ما خطتك للتعامل مع تسرّب مواد خطرة؟","كيف تحلّل الأسباب الجذرية لحادث متكرّر؟","اشرح أهمية بطاقات بيانات السلامة (SDS).","كيف تُعدّ برنامج تدريب سلامة للموظفين الجدد؟","كيف تقيس ثقافة السلامة داخل المنشأة؟","كيف تتعامل مع ضغط الإنتاج الذي يهدّد إجراءات السلامة؟"],
+  hr:["كيف تصمّم عملية توظيف عادلة تقلّل التحيّز؟","اشرح نظام تقييم أداء فعّال وربطه بالمكافآت.","كيف تتعامل مع شكوى سلوك غير لائق في بيئة العمل؟","ما استراتيجيتك للاحتفاظ بالمواهب؟","كيف تبني هيكل رواتب ومزايا تنافسياً وعادلاً؟","اشرح خطوات إنهاء خدمة موظف قانونياً ومهنياً.","كيف تقيس رضا الموظفين وترفع اندماجهم؟","ما دور الموارد البشرية في إدارة التغيير؟","كيف تربط أهداف الموارد البشرية بأهداف المؤسسة؟","كيف تُجري مقابلة توظيف سلوكية فعّالة؟","اشرح كيف تبني خطة تعاقب وظيفي (Succession Planning).","كيف تتعامل مع صراع بين موظفين في نفس القسم؟","ما خطتك لبرنامج تأهيل الموظفين الجدد (Onboarding)؟","كيف تصمّم استبيان رضا وظيفي وتحلّل نتائجه؟","كيف تتعامل مع طلبات زيادة الرواتب في ظل ميزانية ثابتة؟","اشرح دور الموارد البشرية في الامتثال لنظام العمل.","كيف تبني ثقافة تقدير وتحفيز غير مالي؟","كيف تدير عملية تسريح جماعي بشكل إنساني وقانوني؟"],
+  accounting:["اشرح الفرق بين المحاسبة النقدية ومحاسبة الاستحقاق بمثال.","كيف تُعدّ التسويات الجردية في نهاية الفترة؟","ما القوائم المالية الأساسية والعلاقة بينها؟","كيف تعالج خطأً في ميزان مراجعة غير متوازن؟","اشرح ضريبة القيمة المضافة واحتسابها وقيدها.","ما الفرق بين الأصول الثابتة والمتداولة بأمثلة؟","كيف تحلّل القوائم المالية بالنسب المالية؟","ما أهم مبادئ IFRS للمحاسب المبتدئ؟","كيف تشرح القيد المزدوج لطالب لأول مرة؟","كيف تُعدّ الموازنة التقديرية وتراقب الانحرافات؟","اشرح معالجة الإهلاك وطرقه المختلفة.","كيف تتعامل مع فرق بين الجرد الفعلي والدفتري؟","ما الفرق بين المصروف الإيرادي والرأسمالي؟","اشرح دورة المحاسبة من القيد حتى القوائم.","كيف تُعدّ تسوية بنكية؟","كيف تكتشف مؤشرات الاحتيال المالي؟","اشرح معالجة المخصصات والالتزامات المحتملة.","كيف تشرح قائمة التدفقات النقدية وأهميتها؟"],
+  ai:["اشرح الفرق بين التعلّم الخاضع للإشراف وغير الخاضع بمثال.","ما مشكلة الإفراط في التعلّم (Overfitting) وعلاجها؟","اشرح عمل الشبكات العصبية بشكل مبسّط.","ما الفرق بين AI و ML و Deep Learning؟","كيف تقيّم نموذج تصنيف (Accuracy/Precision/Recall)؟","اشرح مفهوم النماذج اللغوية الكبيرة (LLM) وبناءها.","ما التحيّز في البيانات وكيف يؤثّر على النماذج؟","صف مشروع ذكاء اصطناعي من جمع البيانات حتى النشر.","كيف تشرح هندسة الأوامر (Prompt Engineering) وأهميتها؟","اشرح الفرق بين التصنيف والانحدار (Classification vs Regression).","ما دور تجهيز البيانات (Data Preprocessing) وأهميته؟","اشرح مفهوم التعلّم المعزّز (Reinforcement Learning) بمثال.","كيف تتعامل مع بيانات غير متوازنة (Imbalanced Data)؟","ما الفرق بين المعاملات (Parameters) والمعاملات الفائقة (Hyperparameters)؟","اشرح الشبكات الالتفافية (CNN) واستخدامها.","كيف تنشر نموذجاً في الإنتاج وتراقب أداءه؟","ما التحديات الأخلاقية في تطبيقات الذكاء الاصطناعي؟","اشرح مفهوم الـ RAG وكيف يحسّن النماذج اللغوية."],
+  hospital:["كيف تحسّن تدفّق المرضى وتقلّل الانتظار في الطوارئ؟","كيف تدير ميزانية قسم بين الجودة والتكلفة؟","ما المؤشرات لقياس كفاءة المستشفى؟","كيف تتعامل مع أزمة نقص أسرّة مفاجئة؟","اشرح دور الاعتماد في تحسين الخدمة الصحية.","كيف تدير التنسيق بين الأقسام الطبية والإدارية؟","ما استراتيجيتك لرفع رضا المرضى؟","كيف توظّف الأنظمة الرقمية (HIS/EMR)؟","كيف تدير شكوى مريض تصاعدت إعلامياً؟","كيف تدير قائمة انتظار العمليات بكفاءة؟","اشرح كيف تحسّن دورة الإيرادات (Revenue Cycle).","كيف تتعامل مع نقص كوادر مفاجئ في وردية؟","ما خطتك لإدارة مخزون الأدوية والمستلزمات؟","كيف تقيس وتحسّن سلامة المرضى مؤسسياً؟","اشرح كيف تدير التحوّل الرقمي في المستشفى.","كيف تبني برنامج تحسين جودة مستمر (CQI)؟","كيف تتعامل مع تقارير إعلامية سلبية عن الخدمة؟","كيف توازن بين رضا الطاقم الطبي وأهداف الإدارة؟"],
+  law:["اشرح الفرق بين القانون العام والخاص بأمثلة.","كيف تصيغ عقداً يحمي حقوق الطرفين؟","ما أركان المسؤولية التقصيرية وإثباتها؟","اشرح مبدأ سيادة القانون وأهميته العملية.","كيف تتعامل مع تعارض مصلحة العميل مع أخلاقيات المهنة؟","ما الفرق بين التحكيم والتقاضي ومتى تنصح بكلٍّ؟","اشرح خطوات إعداد مذكرة دفاع قوية.","كيف تبسّط نصاً قانونياً معقّداً لغير متخصص؟","ما أبرز مستجدّات الأنظمة المؤثرة على تخصصك؟","كيف تُجري بحثاً قانونياً لقضية جديدة؟","اشرح الفرق بين البطلان والفسخ في العقود.","كيف تتعامل مع شاهد متردّد أو متناقض؟","ما خطوات تأسيس شركة قانونياً؟","اشرح مبدأ حجّية الأمر المقضي.","كيف تصيغ إنذاراً قانونياً فعّالاً؟","ما الفرق بين المسؤولية العقدية والتقصيرية؟","كيف تتعامل مع تعارض بين نصّين نظاميين؟","متى تنصح عميلاً بالتسوية بدلاً من التقاضي؟"],
+  business:["اشرح تحليل SWOT واستخدامه في قرار استراتيجي.","كيف تبني نموذج عمل لفكرة مشروع جديد؟","ما الفرق بين الاستراتيجية والتكتيك بمثال؟","كيف تحلّل السوق والمنافسين قبل إطلاق منتج؟","كيف تدير فريقاً متعدّد الوظائف نحو هدف مشترك؟","كيف تتخذ قراراً بمعلومات ناقصة ومخاطرة عالية؟","ما المؤشرات لقياس صحة العمل؟","اشرح الميزة التنافسية وكيف تحافظ عليها.","كيف تدير أزمة تهدّد سمعة الشركة؟","كيف تبني خطة تشغيلية من هدف استراتيجي؟","اشرح نموذج القوى الخمس لبورتر.","كيف تسعّر منتجاً جديداً في سوق تنافسي؟","ما خطتك لدخول سوق جديد؟","كيف تدير التدفق النقدي في مشروع ناشئ؟","اشرح كيف تقيس عائد الاستثمار (ROI) لمبادرة.","كيف تتعامل مع منافس يخفض الأسعار بقوة؟","كيف تبني ثقافة ابتكار داخل فريقك؟","كيف تدير التغيير ومقاومته داخل المؤسسة؟"],
+  office:["كيف تنظّم أرشفة الملفات لسهولة الوصول؟","كيف تدير جدول مواعيد مدير مزدحم وتحل التعارضات؟","كيف تتعامل مع زائر أو متّصل غاضب باحترافية؟","ما الأدوات المكتبية الرقمية التي تتقنها لرفع الإنتاجية؟","كيف تنظّم اجتماعاً من الدعوة حتى المحضر والمتابعة؟","كيف تحافظ على سرّية المراسلات الحساسة؟","كيف تحدّد أولويات المهام عند تراكمها؟","كيف تصيغ مراسلة رسمية احترافية؟","كيف تدعم أكثر من مدير وتوازن طلباتهم؟","كيف تعدّ تقريراً إدارياً واضحاً للإدارة العليا؟","اشرح كيف تدير نظام حفظ رقمي وورقي متكامل.","كيف تنسّق سفراً وحجوزات لمدير تنفيذي؟","كيف تتعامل مع مهام عاجلة تتعارض مع جدولك؟","كيف تدير مخزون القرطاسية واحتياجات المكتب؟","اشرح كيف تستقبل وتوجّه المكالمات باحترافية.","كيف تحضّر لاجتماع مجلس إدارة؟","كيف تحافظ على تنظيمك تحت الضغط؟","كيف توظّف أدوات مثل Outlook/Teams لرفع كفاءتك؟"],
+  workexp:["كيف تصمّم رحلة الموظف من التعيين حتى المغادرة؟","كيف تقيس تجربة الموظف وترصد نقاط الألم؟","كيف تبني برنامج تهيئة يترك انطباعاً أولاً قوياً؟","ما دور الثقافة المؤسسية في تحسين التجربة؟","كيف تربط تجربة الموظف بالإنتاجية والبقاء؟","كيف تجمع تغذية راجعة صادقة من الموظفين؟","كيف تحسّن التجربة عن بُعد للفرق الهجينة؟","كيف تحوّل بيانات التجربة إلى مبادرات عملية؟","صف مبادرة نفّذتها حسّنت الرضا وأثرها.","كيف تصمّم لحظات فارقة (Moments that Matter) في رحلة الموظف؟","اشرح كيف تبني برنامج تقدير واعتراف بالموظفين.","كيف تتعامل مع تراجع مفاجئ في مؤشر رضا الموظفين؟","ما خطتك لتحسين تجربة المغادرة (Offboarding)؟","كيف تربط بيانات التجربة بمؤشرات العمل؟","اشرح كيف تصمّم استبيانات نبض (Pulse Surveys) فعّالة.","كيف تبني رحلة تهيئة مخصّصة لأدوار مختلفة؟","كيف تتعامل مع فجوة بين ثقافة معلنة وواقع يومي؟","كيف تقنع الإدارة بالاستثمار في تجربة الموظف؟"],
+};
+const BEHAVIOR=[
+  "احكِ عن موقف تعاملت فيه مع متدرّب صعب المراس — كيف تصرّفت؟",
+  "كيف تشرح مفهوماً معقّداً لشخص بلا خلفية؟ اضرب مثالاً من تدريبك.",
+  "صف موقفاً اختلفت فيه مع زميل في فريق — كيف حللت الخلاف؟",
+  "كيف تتعامل مع ضغط الوقت وعدة مهام عاجلة في نفس اللحظة؟",
+  "احكِ عن مرّة تلقّيت فيها نقداً لاذعاً — كيف استجبت؟",
+  "كيف تحافظ على تحفيز المتدرّبين خلال مادة طويلة أو جافّة؟",
+  "صف موقفاً أخذت فيه زمام المبادرة دون أن يُطلب منك.",
+  "كيف تتصرّف عندما لا تعرف إجابة سؤال طرحه متدرّب؟",
+  "احكِ عن هدف صعب وضعته لنفسك — كيف حقّقته؟",
+  "كيف توازن بين الحزم في إدارة الصف والمرونة مع الأفراد؟",
+  "صف موقفاً تكيّفت فيه مع تغيير مفاجئ في خطة أو منهج.",
+  "كيف تبني الثقة مع مجموعة جديدة في أول لقاء؟",
+  "احكِ عن قرار صعب اضطررت لاتخاذه بسرعة — ما الذي وجّهك؟",
+  "صف موقفاً فشلت فيه — ماذا تعلّمت منه؟",
+  "كيف تتعامل مع متدرّب يقاطعك أو يتحدّى معلوماتك أمام المجموعة؟",
+  "احكِ عن مرّة ساعدت فيها زميلاً متعثّراً دون مقابل.",
+  "كيف تحافظ على هدوئك في موقف متوتّر مع متدرّب أو زميل؟",
+  "صف كيف تنظّم أولوياتك في أسبوع مزدحم بالمهام.",
+  "احكِ عن مرّة تلقّيت فيها تغذية راجعة غيّرت أسلوبك.",
+  "كيف تتعامل مع مجموعة مستوياتها متفاوتة في نفس القاعة؟",
+  "صف موقفاً حوّلت فيه متدرّباً غير مهتم إلى مشارك فعّال.",
+  "كيف توازن بين العمل والالتزامات الشخصية تحت الضغط؟",
+  "احكِ عن مبادرة اقترحتها وواجهت رفضاً — كيف تصرّفت؟",
+  "كيف تتعامل مع خطأ ارتكبته أمام متدرّبيك؟",
+  "صف كيف تبني علاقة مهنية مع إدارة صعبة الإرضاء.",
+  "كيف تحافظ على تطوير نفسك مهنياً باستمرار؟",
+];
+
+/* ================= STATE + STORAGE ================= */
+let S={user:{},steps:[],i:0,domains:[],domainData:{},answers:{},soft:[],certs:[]};
+const mem={};
+async function stGet(k){try{if(window.storage){const r=await window.storage.get(k,true);return r?r.value:null;}}catch(e){}return mem[k]??null;}
+async function stSet(k,v){try{if(window.storage){await window.storage.set(k,v,true);return;}}catch(e){}mem[k]=v;}
+async function stList(p){try{if(window.storage){const r=await window.storage.list(p,true);return r?r.keys:[];}}catch(e){}return Object.keys(mem).filter(x=>x.startsWith(p));}
+
+/* ---- DB layer (Supabase / fallback) ---- */
+async function dbInsert(rec){
+  if(sb){
+    const {error}=await sb.from('submissions').insert({
+      name:rec.user.name,national_id:rec.user.id,branch:rec.user.branch,
+      diploma:rec.user.diploma,score_pct:null,evaluated:false,data:rec});
+    if(error){console.error(error);toast("تعذّر الحفظ: "+error.message);return false;}
+    return true;
+  }
+  await stSet(rec.id,JSON.stringify(rec));return true;
+}
+async function dbFetchAll(){
+  if(sb){
+    const {data,error}=await sb.from('submissions').select('*').order('created_at',{ascending:false});
+    if(error)throw error;
+    return (data||[]).map(row=>{const rec=row.data||{};rec._rowid=row.id;
+      rec.ts=rec.ts||new Date(row.created_at).getTime();return rec;});
+  }
+  const keys=await stList("sub:");const arr=[];
+  for(const k of keys){const v=await stGet(k);if(v){try{arr.push(JSON.parse(v));}catch(e){}}}
+  arr.sort((a,b)=>b.ts-a.ts);return arr;
+}
+async function dbUpdateEval(r){
+  if(sb){
+    const {error}=await sb.from('submissions').update({score_pct:r.scorePct,evaluated:true,data:r}).eq('id',r._rowid);
+    if(error){toast("تعذّر حفظ التقييم: "+error.message);return false;}
+    return true;
+  }
+  await stSet(r.id,JSON.stringify(r));return true;
+}
+
+/* ================= SEALS ================= */
+function sealSVG(cx,cy,r,txt,c1,c2){
+  let d="";const N=48;
+  for(let i=0;i<N;i++){const a=i/N*2*Math.PI;
+    d+=`<line x1="${(cx+Math.cos(a)*(r-4)).toFixed(1)}" y1="${(cy+Math.sin(a)*(r-4)).toFixed(1)}" x2="${(cx+Math.cos(a)*(r+2)).toFixed(1)}" y2="${(cy+Math.sin(a)*(r+2)).toFixed(1)}" stroke="${c2}" stroke-width="1.4"/>`;}
+  return `<g class="ring-outer">${d}</g>
+  <circle cx="${cx}" cy="${cy}" r="${r-6}" fill="none" stroke="${c1}" stroke-width="2"/>
+  <g class="ring-mid"><circle cx="${cx}" cy="${cy}" r="${r-13}" fill="none" stroke="${c2}" stroke-width="1" stroke-dasharray="3 4"/></g>
+  <circle cx="${cx}" cy="${cy}" r="${r-22}" fill="${c1}"/>
+  <text x="${cx}" y="${cy+r*0.06}" text-anchor="middle" dominant-baseline="middle" font-family="Reem Kufi,sans-serif" font-weight="700" fill="#fff" font-size="${r*0.42}">${txt}</text>`;
+}
+function initSeals(){
+  document.getElementById('sealBig').innerHTML=sealSVG(150,150,140,"مهارات","#0d6b53","#c99a3f");
+  document.getElementById('sealMini').innerHTML=sealSVG(50,50,46,"م","#18a37f","#c99a3f");
+  document.getElementById('lockSeal').innerHTML=sealSVG(50,50,46,"🔒","#101433","#c99a3f");
+}
+function progSealSVG(pct){
+  const cx=50,cy=50,r=40,C=2*Math.PI*r,off=C*(1-pct/100);
+  return `<g class="ring-outer"><circle cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#c99a3f" stroke-width="1" stroke-dasharray="2 4"/></g>
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e6e2d4" stroke-width="7"/>
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#18a37f" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 ${cx} ${cy})" style="transition:stroke-dashoffset .5s"/>
+  <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="Cairo" font-weight="800" fill="#101433" font-size="24">${Math.round(pct)}%</text>`;
+}
+
+/* ================= BOOT ================= */
+function boot(){
+  initSeals();
+  document.getElementById('brandName').textContent=BRAND;
+  const bSel=document.getElementById('fBranch');
+  BRANCHES.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;bSel.appendChild(o);});
+  const abSel=document.getElementById('anBranch');
+  BRANCHES.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;abSel.appendChild(o);});
+  const grid=document.getElementById('dipGrid');
+  Object.entries(DIPLOMAS).forEach(([k,d])=>{
+    const el=document.createElement('button');el.type="button";el.className="dip";
+    el.innerHTML=`<span class="check"></span><span class="ic">${d.icon}</span><b>دبلوم ${d.name}</b><small>${d.desc}</small>`;
+    el.onclick=()=>{document.querySelectorAll('.dip').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');S.user.diploma=k;};
+    grid.appendChild(el);
+  });
+  const adip=document.getElementById('anDip');
+  Object.entries(DIPLOMAS).forEach(([k,d])=>{const o=document.createElement('option');o.value=k;o.textContent="دبلوم "+d.name;adip.appendChild(o);});
+  const askill=document.getElementById('anSkill');
+  Object.entries(DOMAINS).forEach(([k,d])=>{const o=document.createElement('option');o.value=k;o.textContent=d.icon+" "+d.name;askill.appendChild(o);});
+  document.getElementById('fId').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');});
+  if(USE_SUPABASE){
+    document.getElementById('gateEmail').style.display='block';
+    document.getElementById('gateSub').textContent="مخصّصة للمشرف — سجّل الدخول ببريدك وكلمة المرور.";
+  }
+}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ---- عدّ الكلمات (للحد الأدنى) ---- */
+function wordCount(s){return (String(s||"")
+  .replace(/[\u00a0\u1680\u2000-\u200b\u202f\u205f\u2060\u3000\ufeff]/g,' ')
+  .trim().split(/\s+/).filter(Boolean)).length;}
+
+/* ================= BUILD SESSION ================= */
+function startJourney(){
+  const name=document.getElementById('fName').value.trim();
+  const id=document.getElementById('fId').value.trim();
+  const branch=document.getElementById('fBranch').value;
+  const dip=S.user.diploma;
+  const err=document.getElementById('regErr');
+  if(!name||id.length<8||!branch||!dip){err.classList.add('show');setTimeout(()=>err.classList.remove('show'),2500);return;}
+  err.classList.remove('show');
+  S={user:{name,id,branch,diploma:dip},steps:[],i:0,domains:[],domainData:{},answers:{},soft:[],certs:[]};
+
+  const dName=DIPLOMAS[dip].name;
+  const steps=[];
+  // ---- PART 1: discovery ----
+  steps.push({kind:'introDiscover'});
+  steps.push({kind:'domains'});
+  // domain details inserted after 'domains' completes
+  steps.push({kind:'long',id:'other_exp',phase:1,cat:'discover',req:false,
+    q:"غير المجالات اللي اخترتها، عندك أي أدوار أو خبرات سابقة تحب تذكرها؟",
+    hint:"وظائف سابقة، تطوّع، مشاريع جانبية، هوايات احترافية…"});
+  steps.push({kind:'chips',id:'soft',phase:1,req:true});
+  steps.push({kind:'upload',id:'upload',phase:1,req:false});
+  steps.push({kind:'long',id:'certs',phase:1,cat:'discover',req:false,
+    q:"ما الشهادات أو الدورات اللي حصلت عليها (في أي مجال)؟",
+    hint:"اسم الشهادة + الجهة المانحة + السنة."});
+  // ---- PART 2: specialty test ----
+  steps.push({kind:'introTest'});
+  steps.push({kind:'long',id:'sp_project',phase:2,cat:'tech',req:true,
+    q:`أعطنا مثالاً على مشروع أو عمل نفّذته في تخصص «${dName}»، ووضّح دورك ونتيجته.`,
+    hint:"مشروع واقعي + دورك + الأثر."});
+  shuffle(TECH[dip]).slice(0,TECH_PER_SESSION).forEach((q,n)=>steps.push({kind:'long',id:'t'+n,phase:2,cat:'tech',req:true,q,hint:"إجابة تقنية دقيقة كأنك في انترفيو."}));
+  shuffle(BEHAVIOR).slice(0,BEHAVIOR_PER_SESSION).forEach((q,n)=>steps.push({kind:'long',id:'b'+n,phase:2,cat:'behavior',req:true,q,hint:"أسلوب STAR: الموقف، ما فعلته، النتيجة."}));
+
+  S.steps=steps;
+  document.getElementById('whoName').textContent=name+" • دبلوم "+dName;
+  showScreen('assess');
+  renderStep();
+}
+
+function syncDomainDetails(){
+  S.steps=S.steps.filter(s=>s.kind!=='domainDetail');
+  const di=S.steps.findIndex(s=>s.kind==='domains');
+  const details=S.domains.map(k=>({kind:'domainDetail',key:k,phase:1}));
+  S.steps.splice(di+1,0,...details);
+}
+
+/* ================= RENDER ================= */
+const CATLBL={discover:{t:"اكتشاف",c:"k-discover"},tech:{t:"سؤال تقني",c:"k-tech"},behavior:{t:"سؤال سلوكي",c:"k-behavior"}};
+
+function renderStep(){
+  const st=S.steps[S.i];const stage=document.getElementById('assessStage');
+  let html="";
+  if(st.kind==='introDiscover'){
+    html=`<div class="intro-card q-enter">
+      <svg class="ic-seal" viewBox="0 0 100 100">${sealSVG(50,50,46,"م","#18a37f","#c99a3f")}</svg>
+      <div class="eyebrow">الجزء الأول 🧭</div>
+      <h2>أهلاً ${S.user.name.split(' ')[0]} — نكتشف مهاراتك</h2>
+      <p>قبل الاختبار، خلّينا نتعرّف عليك أكتر: إيه المجالات اللي بتفهم فيها أو عندك خبرة فيها — <b>حتى لو مالهاش علاقة بالدبلوم اللي بتدرّسه</b>؟</p>
+      <ul>
+        <li><i>✦</i> هتختار المجالات اللي تتقنها، وفي كل مجال نغوص في تفاصيله.</li>
+        <li><i>✦</i> نطلّع منها <b>خريطة مهارات كاملة</b> عنك.</li>
+        <li><i>✦</i> خُد وقتك وكن صريحاً — مفيش إجابة صح وغلط هنا.</li>
+      </ul>
+      <button class="btn brass" onclick="next()">يلا نبدأ ←</button></div>`;
+    stage.innerHTML=html;updateProgress();return;
+  }
+  if(st.kind==='introTest'){
+    const d=DIPLOMAS[S.user.diploma];
+    html=`<div class="intro-card q-enter">
+      <svg class="ic-seal" viewBox="0 0 100 100">${sealSVG(50,50,46,d.icon,"#0d6b53","#c99a3f")}</svg>
+      <div class="eyebrow">الجزء الثاني 📝 • ننتقل للتخصص</div>
+      <h2>الاختبار التخصصي — دبلوم ${d.name}</h2>
+      <p>${d.desc}</p>
+      <ul>
+        <li><i>✦</i> أسئلة تقنية وسلوكية في تخصصك — <b>تتغيّر في كل مرة</b>.</li>
+        <li><i>✦</i> جاوب بأمثلة واقعية كأنك في مقابلة عمل.</li>
+      </ul>
+      <button class="btn brass" onclick="next()">ابدأ الاختبار ←</button></div>`;
+    stage.innerHTML=html;updateProgress();return;
+  }
+
+  let body="";
+  if(st.kind==='domains'){
+    body=`<span class="q-kicker k-discover">الجزء 1 · اكتشاف المهارات</span>
+      <div class="q-text">في أي مجالات عندك معرفة أو خبرة؟ <span style="color:var(--slate);font-weight:400">(اختر كل ما ينطبق)</span></div>
+      <div class="q-hint">اختر المجالات بره تخصصك كمان — دي أهم حاجة عايزين نعرفها.</div>
+      <div class="dom-grid" id="domGrid">`+
+      Object.entries(DOMAINS).map(([k,d])=>`<button type="button" class="dom ${S.domains.includes(k)?'sel':''}" onclick="toggleDomain('${k}')"><span class="di">${d.icon}</span><b>${d.name}</b></button>`).join('')+
+      `</div><div class="dom-tip">اخترت <b id="domCount">${S.domains.length}</b> مجال — نقدر نكمّل حتى لو من غير اختيار.</div>`;
+  }
+  else if(st.kind==='domainDetail'){
+    const d=DOMAINS[st.key];const dd=S.domainData[st.key]||{skills:[],level:'',exp:''};
+    body=`<span class="q-kicker k-discover">تفاصيل المجال</span>
+      <div class="dd-head"><span class="em">${d.icon}</span><div class="q-text">${d.name}</div></div>
+      <div class="dd-sub">إيه اللي بتتقنه في المجال ده؟ <span class="op">(اختر ما ينطبق)</span></div>
+      <div class="chips" id="ddSkills">`+
+      d.skills.map(s=>`<button type="button" class="chip ${dd.skills.includes(s)?'on':''}" onclick="toggleDDSkill('${st.key}','${s}')">${s}</button>`).join('')+`</div>
+      <div class="dd-sub">مستواك في المجال ده؟ <span class="req" style="color:var(--danger)">*</span></div>
+      <div class="seg" id="ddLevel">`+
+      LEVELS.map(l=>`<button type="button" class="${dd.level===l?'on':''}" onclick="setDDLevel('${st.key}','${l}')">${l}</button>`).join('')+`</div>
+      <div class="dd-sub">مشروع أو خبرة في المجال ده؟ <span class="op">(اختياري)</span></div>
+      <textarea class="control" id="ddExp" oninput="setDDExp('${st.key}',this.value)" placeholder="اكتب باختصار…">${dd.exp||''}</textarea>
+      <div class="char-note" id="ddExpNote">${dd.exp&&dd.exp.trim()?wordCount(dd.exp)+" كلمة"+(wordCount(dd.exp)<MIN_WORDS?` — الحد الأدنى ${MIN_WORDS} لو هتكتب`:''):"اختياري"}</div>`;
+  }
+  else if(st.kind==='long'){
+    const val=S.answers[st.id]||"";const cat=CATLBL[st.cat]||CATLBL.discover;
+    body=`<span class="q-kicker ${cat.c}">${cat.t}${st.phase===2?' · اختبار تخصصي':''}</span>
+      <div class="q-text">${st.q}</div>${st.hint?`<div class="q-hint">${st.hint}</div>`:''}
+      <div class="q-input"><textarea class="control" id="ans" oninput="onType()" placeholder="اكتب إجابتك هنا…">${val}</textarea>
+      <div class="char-note" id="charNote">${val.trim()?wordCount(val)+" كلمة":(st.req?("الحد الأدنى "+MIN_WORDS+" كلمات"):"اختياري")}</div></div>`;
+  }
+  else if(st.kind==='chips'){
+    body=`<span class="q-kicker k-discover">الجزء 1 · اكتشاف المهارات</span>
+      <div class="q-text">اختر أبرز مهاراتك الشخصية (Soft Skills):</div>
+      <div class="q-hint">اختر 3 على الأقل.</div>
+      <div class="chips" id="chips">`+
+      SOFT_SKILLS.map(s=>`<button type="button" class="chip ${S.soft.includes(s)?'on':''}" onclick="toggleSoft('${s}')">${s}</button>`).join('')+`</div>`;
+  }
+  else if(st.kind==='upload'){
+    body=`<span class="q-kicker k-discover">الجزء 1 · اكتشاف المهارات</span>
+      <div class="q-text">ارفع صور أو ملفات PDF لشهاداتك <span style="color:var(--slate);font-weight:400">(اختياري)</span></div>
+      <div class="q-input">
+      <div class="drop" id="drop" onclick="document.getElementById('fileIn').click()"
+        ondragover="event.preventDefault();this.classList.add('hot')" ondragleave="this.classList.remove('hot')"
+        ondrop="event.preventDefault();this.classList.remove('hot');handleFiles(event.dataTransfer.files)">
+        <div class="du-ic">📎</div><b>اضغط لاختيار الملفات أو اسحبها هنا</b>
+        <small>JPG • PNG • PDF — حتى 3 ميجا للملف</small></div>
+      <input type="file" id="fileIn" accept="image/*,application/pdf" multiple style="display:none" onchange="handleFiles(this.files)"/>
+      <div class="file-list" id="fileList"></div></div>`;
+  }
+
+  const isLast=S.i===S.steps.length-1;
+  html=`<div class="q-card q-enter">${body}
+    <div class="req-flag" id="reqFlag">⚠︎ من فضلك أكمل هذا الحقل قبل المتابعة.</div>
+    <div class="q-actions">
+      <button class="btn ghost" onclick="prev()" ${S.i===0?'style="visibility:hidden"':''}>→ السابق</button>
+      <button class="btn" onclick="next()">${isLast?'إنهاء وإرسال ✓':'التالي ←'}</button>
+    </div></div>`;
+  stage.innerHTML=html;
+  if(st.kind==='upload')renderFileList();
+  updateProgress();
+}
+
+function onType(){const t=document.getElementById('ans');const n=document.getElementById('charNote');const w=wordCount(t.value);
+  const st=S.steps[S.i];const has=t.value.trim().length>0;
+  const mustMeet=st&&(st.req||has);
+  n.textContent=has?(w+" كلمة"+(w<MIN_WORDS?` — الحد الأدنى ${MIN_WORDS}`:'')):(st&&st.req?`الحد الأدنى ${MIN_WORDS} كلمات`:"اختياري");
+  n.style.color=(!mustMeet||w>=MIN_WORDS)?"var(--jade-deep)":"var(--slate-2)";}
+
+/* domains */
+function toggleDomain(k){
+  if(S.domains.includes(k)){S.domains=S.domains.filter(x=>x!==k);delete S.domainData[k];}
+  else{S.domains.push(k);S.domainData[k]={skills:[],level:'',exp:''};}
+  const btn=[...document.querySelectorAll('.dom')].find(b=>b.getAttribute('onclick').includes("'"+k+"'"));
+  if(btn)btn.classList.toggle('sel');
+  const c=document.getElementById('domCount');if(c)c.textContent=S.domains.length;
+}
+function toggleDDSkill(k,s){const dd=S.domainData[k];if(dd.skills.includes(s))dd.skills=dd.skills.filter(x=>x!==s);else dd.skills.push(s);
+  const btn=[...document.querySelectorAll('#ddSkills .chip')].find(b=>b.textContent===s);if(btn)btn.classList.toggle('on');}
+function setDDLevel(k,l){
+  if(!S.domainData[k].skills.length){flagReq("⚠︎ اختر المهارات الأول قبل تحديد المستوى.");return;}
+  S.domainData[k].level=l;document.querySelectorAll('#ddLevel button').forEach(b=>b.classList.toggle('on',b.textContent===l));}
+function setDDExp(k,v){S.domainData[k].exp=v;const n=document.getElementById('ddExpNote');
+  if(n){const w=wordCount(v);const has=v.trim().length>0;
+    n.textContent=has?(w+" كلمة"+(w<MIN_WORDS?` — الحد الأدنى ${MIN_WORDS} لو هتكتب`:'')):"اختياري";
+    n.style.color=(!has||w>=MIN_WORDS)?"var(--jade-deep)":"var(--slate-2)";}}
+function toggleSoft(s){if(S.soft.includes(s))S.soft=S.soft.filter(x=>x!==s);else S.soft.push(s);
+  const btn=[...document.querySelectorAll('#chips .chip')].find(b=>b.textContent===s);if(btn)btn.classList.toggle('on');}
+
+/* files */
+function handleFiles(files){[...files].forEach(f=>{
+  if(f.size>3*1024*1024){toast("«"+f.name+"» أكبر من 3 ميجا — تم تخطّيه");return;}
+  const r=new FileReader();r.onload=e=>{S.certs.push({name:f.name,type:f.type,size:f.size,data:e.target.result});renderFileList();};r.readAsDataURL(f);});}
+function renderFileList(){const list=document.getElementById('fileList');if(!list)return;
+  list.innerHTML=S.certs.map((c,i)=>`<div class="file-row"><div class="fx">${c.type.includes('pdf')?'PDF':'IMG'}</div><div class="fn">${c.name}</div><div class="fs">${(c.size/1024).toFixed(0)} KB</div><button class="rm" onclick="rmFile(${i})">حذف</button></div>`).join('');}
+function rmFile(i){S.certs.splice(i,1);renderFileList();}
+
+/* validation + nav */
+function saveCurrent(){const st=S.steps[S.i];if(st.kind==='long'){const a=document.getElementById('ans');if(a)S.answers[st.id]=a.value;}}
+function validCurrent(){const st=S.steps[S.i];
+  if(st.kind==='long'){const v=document.getElementById('ans').value;const w=wordCount(v);
+    if(st.req)return w>=MIN_WORDS;
+    return v.trim().length===0 || w>=MIN_WORDS;}   // اختياري: فاضي أو ≥ الحد الأدنى
+  if(st.kind==='chips'&&st.req)return S.soft.length>=3;
+  if(st.kind==='domainDetail'){const dd=S.domainData[st.key];
+    const expOk=!dd.exp||!dd.exp.trim()||wordCount(dd.exp)>=MIN_WORDS;
+    return dd.skills.length>=1 && !!dd.level && expOk;}
+  return true;}
+function flagReq(msg){const f=document.getElementById('reqFlag');if(msg)f.textContent=msg;f.classList.add('show');setTimeout(()=>f.classList.remove('show'),2600);}
+
+function next(){
+  const st=S.steps[S.i];
+  if(!validCurrent()){
+    if(st.kind==='chips')flagReq("⚠︎ اختر 3 مهارات على الأقل.");
+    else if(st.kind==='domainDetail'){const dd=S.domainData[st.key];
+      if(dd.skills.length<1)flagReq("⚠︎ اختر مهارة واحدة على الأقل في هذا المجال.");
+      else if(!dd.level)flagReq("⚠︎ اختر مستواك في هذا المجال.");
+      else flagReq(`⚠︎ خانة المشروع/الخبرة: اكتب ${MIN_WORDS} كلمات على الأقل أو اتركها فارغة.`);}
+    else if(st.kind==='long'){const v=document.getElementById('ans').value.trim();
+      if(!st.req && v.length>0)flagReq(`⚠︎ لو هتكتب، اكتب ${MIN_WORDS} كلمات على الأقل — أو اتركها فارغة.`);
+      else flagReq(`⚠︎ لازم تكتب على الأقل ${MIN_WORDS} كلمات في هذه الإجابة.`);}
+    else flagReq();
+    return;
+  }
+  saveCurrent();
+  if(st.kind==='domains')syncDomainDetails();
+  if(S.i===S.steps.length-1){submit();return;}
+  const card=document.querySelector('.q-card,.intro-card');
+  if(card){card.classList.add('q-exit');setTimeout(()=>{S.i++;renderStep();},250);}
+  else{S.i++;renderStep();}
+}
+function prev(){saveCurrent();if(S.i===0)return;const card=document.querySelector('.q-card,.intro-card');
+  if(card){card.classList.add('q-exit');setTimeout(()=>{S.i--;renderStep();},250);}else{S.i--;renderStep();}}
+
+function updateProgress(){
+  const total=S.steps.length;const cur=S.i;
+  const pct=Math.min(100,Math.round((cur/(total-1))*100));
+  document.getElementById('progFill').style.width=pct+"%";
+  document.getElementById('progCount').textContent=(cur+1)+" / "+total;
+  document.getElementById('progSeal').innerHTML=progSealSVG(pct);
+  const st=S.steps[S.i];const ph=st.phase|| (st.kind==='introTest'?2:1);
+  const tag=document.getElementById('phaseTag');
+  if(ph===2){tag.className="phase-tag phase-2";tag.textContent="الجزء 2 · الاختبار التخصصي";}
+  else{tag.className="phase-tag phase-1";tag.textContent="الجزء 1 · اكتشاف المهارات";}
+}
+
+/* ================= SUBMIT ================= */
+async function submit(){
+  saveCurrent();
+  const domains=S.domains.map(k=>({key:k,name:DOMAINS[k].name,icon:DOMAINS[k].icon,
+    skills:S.domainData[k].skills,level:S.domainData[k].level,exp:S.domainData[k].exp}));
+  const test=S.steps.filter(s=>s.kind==='long'&&s.phase===2).map(s=>({cat:s.cat,q:s.q,a:S.answers[s.id]||""}));
+  const rec={id:"sub:"+Date.now()+"_"+Math.random().toString(36).slice(2,7),ts:Date.now(),
+    user:S.user,domains,soft:S.soft,otherExp:S.answers['other_exp']||"",certsText:S.answers['certs']||"",
+    certs:S.certs,test};
+  await dbInsert(rec);
+  showDone();
+}
+function showDone(){
+  const stage=document.getElementById('assessStage');
+  document.getElementById('progFill').style.width="100%";
+  document.getElementById('progSeal').innerHTML=progSealSVG(100);
+  document.getElementById('progCount').textContent="تمّ ✓";
+  stage.innerHTML=`<div class="done-wrap">
+    <svg class="done-seal" viewBox="0 0 130 130">${sealSVG(65,65,60,"✓","#18a37f","#c99a3f")}</svg>
+    <h2>تمّ إرسال ملفك بنجاح</h2>
+    <p>شكراً ${S.user.name.split(' ')[0]} — تم حفظ خريطة مهاراتك وإجابات الاختبار بنجاح. بالتوفيق!</p>
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap">
+      <button class="btn" onclick="resetHome()">تسجيل مدرّب آخر</button>
+    </div></div>`;
+  fireConfetti();
+}
+function resetHome(){document.getElementById('fName').value="";document.getElementById('fId').value="";document.getElementById('fBranch').value="";
+  document.querySelectorAll('.dip').forEach(x=>x.classList.remove('sel'));S.user={};showScreen('welcome');}
+
+function fireConfetti(){const wrap=document.getElementById('confetti');const cols=["#18a37f","#c99a3f","#101433","#e7c885","#0d6b53"];
+  for(let i=0;i<70;i++){const p=document.createElement('div');const s=6+Math.random()*8;
+    p.style.cssText=`position:absolute;top:-20px;left:${Math.random()*100}%;width:${s}px;height:${s*0.5}px;background:${cols[i%cols.length]};opacity:.9;border-radius:2px;transform:rotate(${Math.random()*360}deg);animation:fall ${2.5+Math.random()*2}s ease-in ${Math.random()*.6}s forwards`;
+    wrap.appendChild(p);setTimeout(()=>p.remove(),5200);}}
+const sf=document.createElement('style');sf.textContent="@keyframes fall{to{top:110%;transform:translateX("+(Math.random()*100-50)+"px) rotate(720deg);opacity:0}}";document.head.appendChild(sf);
+
+/* ================= ANALYTICS ================= */
+let ALL=[];
+/* ---- auth (hashed + lockout) ---- */
+async function sha256Hex(str){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+let AUTH={fails:0,until:0};
+async function loadAuth(){const v=await stGet('authlock');if(v){try{AUTH=JSON.parse(v);}catch(e){}}}
+async function saveAuth(){await stSet('authlock',JSON.stringify(AUTH));}
+
+async function goAnalytics(){
+  showScreen('analytics');
+  document.getElementById('gate').style.display='block';
+  document.getElementById('dash').style.display='none';
+  document.getElementById('gatePass').value="";
+  await loadAuth();refreshGateInfo();
+}
+function refreshGateInfo(){
+  const info=document.getElementById('gateInfo');const btn=document.getElementById('gateBtn');const pass=document.getElementById('gatePass');
+  const locked=Date.now()<AUTH.until;
+  if(locked){
+    const mins=Math.ceil((AUTH.until-Date.now())/60000);
+    info.textContent=`🔒 تم قفل الدخول مؤقتاً بعد محاولات خاطئة. حاول بعد ${mins} دقيقة.`;
+    info.style.color="var(--danger)";btn.disabled=true;pass.disabled=true;
+  }else{
+    btn.disabled=false;pass.disabled=false;info.style.color="var(--slate-2)";
+    info.textContent=AUTH.fails>0?`محاولات متبقية: ${MAX_ATTEMPTS-AUTH.fails}`:"";
+  }
+}
+function mapAuthErr(m){
+  m=(m||"").toLowerCase();
+  if(m.includes("not confirmed")||m.includes("confirm"))return "الحساب غير مُفعّل — أوقف Confirm email في Supabase أو أكّد المستخدم، ثم أعد المحاولة.";
+  if(m.includes("invalid login")||m.includes("credentials"))return "الإيميل أو الباسورد غير صحيح.";
+  if(m.includes("disabled")||m.includes("provider"))return "تسجيل الدخول بالإيميل غير مفعّل (Authentication → Providers → Email).";
+  if(m.includes("fetch")||m.includes("network"))return "تعذّر الاتصال بالخادم — تأكد من SUPABASE_URL والمفتاح.";
+  return "تعذّر الدخول: "+m;
+}
+async function doAuth(){
+  const pass=document.getElementById('gatePass').value;
+  if(USE_SUPABASE){
+    const email=document.getElementById('gateEmail').value.trim();
+    if(!email||!pass)return {ok:false,msg:"اكتب الإيميل والباسورد."};
+    try{const {error}=await sb.auth.signInWithPassword({email,password:pass});
+      if(error)return {ok:false,msg:mapAuthErr(error.message)};
+      return {ok:true};
+    }catch(e){return {ok:false,msg:mapAuthErr(e.message||String(e))};}
+  }
+  let h="";try{h=await sha256Hex(pass);}catch(e){return {ok:false,msg:'nocrypto'};}
+  return h===ADMIN_PASSWORD_HASH?{ok:true}:{ok:false,msg:"كلمة المرور غير صحيحة."};
+}
+async function checkGate(){
+  if(Date.now()<AUTH.until){refreshGateInfo();return;}
+  const err=document.getElementById('gateErr');
+  const res=await doAuth();
+  if(res.msg==='nocrypto'){err.textContent="المتصفح لا يدعم التشفير الآمن — استخدم متصفحاً حديثاً عبر https.";err.classList.add('show');return;}
+  if(res.ok){
+    AUTH={fails:0,until:0};await saveAuth();
+    document.getElementById('gate').style.display='none';
+    document.getElementById('dash').style.display='block';
+    loadDash();
+  }else{
+    AUTH.fails++;
+    if(AUTH.fails>=MAX_ATTEMPTS){AUTH.until=Date.now()+LOCK_MINUTES*60000;AUTH.fails=0;}
+    await saveAuth();
+    err.textContent=res.msg;err.classList.add('show');
+    setTimeout(()=>err.classList.remove('show'),4000);refreshGateInfo();
+  }
+}
+async function exitDash(){ if(sb){try{await sb.auth.signOut();}catch(e){}} showScreen('welcome'); }
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('analytics').classList.contains('active')&&document.getElementById('gate').style.display!=='none')checkGate();});
+
+async function loadDash(){
+  const grid=document.getElementById('subGrid');if(grid)grid.innerHTML=`<div class="empty"><p>… جارٍ التحميل</p></div>`;
+  try{ALL=await dbFetchAll();}
+  catch(e){ALL=[];toast("تعذّر جلب البيانات: "+(e.message||e));}
+  renderStats();renderSkillMap();renderList();
+  gradePending();   // يبدأ التقييم بالـLLM تلقائياً بمجرد فتح اللوحة (بدون أي ضغط)
+}
+
+/* ================= التقييم بالـLLM (OpenAI) عبر Supabase Edge Function ================= */
+let AI_LOADING=false;
+function aiBanner(msg,show=true){const b=document.getElementById('aiBanner');if(!b)return;b.style.display=show?'block':'none';if(msg)b.innerHTML=msg;}
+
+async function gradeRecordLLM(r){
+  const {data,error}=await sb.functions.invoke(GRADE_FN,{body:{
+    test:r.test,diploma:(DIPLOMAS[r.user.diploma]&&DIPLOMAS[r.user.diploma].name)||r.user.diploma,name:r.user.name}});
+  if(error)throw new Error(error.message||"function error");
+  if(!data||data.error)throw new Error((data&&data.error)||"grade failed");
+  r.scores=data.scores; r.scorePct=data.scorePct; r.gradeNotes=data.notes||"";
+  r.aiFlags=Array.isArray(data.aiFlags)?data.aiFlags:[]; r.aiOverall=data.aiOverall||0;
+  r.evaluated=true; r.graded=true;
+}
+async function gradePending(){
+  if(!sb){aiBanner("⚠️ التقييم بالذكاء الاصطناعي يحتاج ربط Supabase أولاً.");setTimeout(()=>aiBanner('',false),5000);return;}
+  if(AI_LOADING)return;
+  const pending=ALL.filter(r=>!r.graded);
+  if(!pending.length)return;
+  AI_LOADING=true;
+  let done=0,failed=0;
+  aiBanner(`🤖 جارٍ تقييم الإجابات بالذكاء الاصطناعي… (0 من ${pending.length})`);
+  for(const r of pending){
+    try{ await gradeRecordLLM(r); await dbUpdateEval(r); }
+    catch(e){ failed++; console.error(e); }
+    done++; aiBanner(`🤖 جارٍ التقييم بالذكاء الاصطناعي… (${done} من ${pending.length})`);
+    renderStats();renderList();
+  }
+  if(failed){aiBanner(`⚠️ تعذّر تقييم ${failed} مدرّب — تأكد من نشر Edge Function باسم «${GRADE_FN}» وضبط مفتاح OpenAI.`);setTimeout(()=>aiBanner('',false),8000);}
+  else{aiBanner(`✅ تمّ تقييم ${pending.length} مدرّب بالذكاء الاصطناعي.`);setTimeout(()=>aiBanner('',false),4000);}
+  AI_LOADING=false;
+}
+
+function renderStats(){
+  const total=ALL.length;
+  const certs=ALL.reduce((s,r)=>s+(r.certs?r.certs.length:0),0);
+  const skillsTotal=ALL.reduce((s,r)=>s+(r.domains?r.domains.length:0),0);
+  const evald=ALL.filter(r=>r.evaluated);
+  const passed=evald.filter(r=>r.scorePct>=PASS_THRESHOLD).length;
+  const avg=evald.length?Math.round(evald.reduce((s,r)=>s+r.scorePct,0)/evald.length):0;
+  document.getElementById('statRow').innerHTML=`
+    <div class="stat jade"><b>${total}</b><small>إجمالي المدرّبين</small></div>
+    <div class="stat plum"><b>${skillsTotal}</b><small>مجالات مهارات مسجّلة</small></div>
+    <div class="stat"><b>${passed}/${evald.length}</b><small>نجحوا في الاختبار</small></div>
+    <div class="stat brass"><b>${evald.length?avg+'%':'—'}</b><small>متوسط نتيجة الاختبار</small></div>`;
+}
+function renderSkillMap(){
+  const el=document.getElementById('skillMap');
+  const counts={};Object.keys(DOMAINS).forEach(k=>counts[k]=0);
+  ALL.forEach(r=>(r.domains||[]).forEach(d=>{if(counts[d.key]!==undefined)counts[d.key]++;}));
+  const max=Math.max(1,...Object.values(counts));
+  const rows=Object.entries(counts).filter(([k,c])=>c>0).sort((a,b)=>b[1]-a[1]);
+  if(!rows.length){el.innerHTML=`<h3>🗺️ خريطة المهارات خارج التخصص</h3><p style="color:var(--slate)">ستظهر هنا المجالات التي يتقنها فريقك بمجرد إكمال أول رحلة.</p>`;return;}
+  el.innerHTML=`<h3>🗺️ أكثر المهارات المتوفّرة في فريقك (خارج تخصصاتهم)</h3>`+
+    rows.map(([k,c])=>`<div class="bar-row"><div class="bl">${DOMAINS[k].icon} ${DOMAINS[k].name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/max*100)}%">${c}</div></div></div>`).join('');
+}
+function levelVal(l){return LEVEL_VAL[l]||0;}
+function scoreBadge(r){
+  if(r.graded && r.scorePct!=null){const pass=r.scorePct>=PASS_THRESHOLD;
+    const ai=(r.aiOverall>=60)?` <span class="score-badge sb-fail" style="margin-inline-start:4px">✍️🤖 اشتباه AI ${r.aiOverall}%</span>`:'';
+    return `<span class="score-badge ${pass?'sb-pass':'sb-fail'}">✅ تم التقييم • ${r.scorePct}% ${pass?'ناجح':'راسب'}</span>${ai}`;}
+  return `<span class="score-badge sb-none">⏳ لم يُقيَّم بعد</span>`;
+}
+function renderList(){
+  const q=(document.getElementById('anSearch').value||"").trim();
+  const fd=document.getElementById('anDip').value;const fb=document.getElementById('anBranch').value;
+  const fs=document.getElementById('anSkill').value;const fl=document.getElementById('anLevel').value;
+  const flVal=fl?levelVal(fl):0;
+  let rows=ALL.filter(r=>{
+    if(fd&&r.user.diploma!==fd)return false;
+    if(fb&&r.user.branch!==fb)return false;
+    if(q&&!(r.user.name.includes(q)||r.user.id.includes(q)))return false;
+    if(fs){const dm=(r.domains||[]).find(x=>x.key===fs);if(!dm)return false;if(flVal&&levelVal(dm.level)<flVal)return false;}
+    return true;});
+  if(fs)rows.sort((a,b)=>levelVal((b.domains.find(x=>x.key===fs)||{}).level)-levelVal((a.domains.find(x=>x.key===fs)||{}).level));
+  const grid=document.getElementById('subGrid');
+  if(!rows.length){grid.innerHTML=`<div class="empty"><svg class="em-seal" viewBox="0 0 90 90">${sealSVG(45,45,42,"∅","#8b90ab","#c99a3f")}</svg><p>لا توجد نتائج مطابقة${fs?' — جرّب مستوى أقل أو مجالاً آخر.':'. بمجرد أن يُكمل مدرّب الرحلة والاختبار ستظهر هنا.'}</p></div>`;return;}
+  let head="";
+  if(fs)head=`<div class="dom-tip" style="margin:0 0 4px">🎯 <b>${rows.length}</b> مدرّب يتقن «${DOMAINS[fs].icon} ${DOMAINS[fs].name}»${fl?` بمستوى ${fl} فأعلى`:''} — مرتّبين حسب المستوى.</div>`;
+  grid.innerHTML=head+rows.map(r=>{const d=DIPLOMAS[r.user.diploma];const dt=new Date(r.ts);const gi=ALL.indexOf(r);
+    let domTags;
+    if(fs){const hit=r.domains.find(x=>x.key===fs);
+      domTags=`<span class="tag hit">${hit.icon} ${hit.name} — ${hit.level||'—'}</span>`+
+        (r.domains||[]).filter(x=>x.key!==fs).slice(0,3).map(x=>`<span class="tag plum">${x.icon} ${x.name}</span>`).join('');
+    }else{
+      domTags=(r.domains||[]).slice(0,4).map(x=>`<span class="tag plum">${x.icon} ${x.name}</span>`).join('');
+      const more=(r.domains||[]).length>4?`<span class="tag">+${r.domains.length-4}</span>`:'';domTags+=more;
+    }
+    return `<div class="sub-card" onclick="openDetail(${gi})">
+      <div class="row1"><div class="name">${d.icon} ${r.user.name}</div>${scoreBadge(r)}</div>
+      <div class="meta"><span class="tag jade">يدرّس: ${d.name}</span><span class="tag">${r.user.branch}</span>
+        <span class="tag brass">هوية: ${r.user.id}</span>${r.certs&&r.certs.length?`<span class="tag">📎 ${r.certs.length}</span>`:''}
+        <span class="when">${dt.toLocaleDateString('ar-EG')}</span></div>
+      <div class="meta">${domTags}</div></div>`;}).join('');
+}
+function openDetail(i){
+  const r=ALL[i];const d=DIPLOMAS[r.user.diploma];const dt=new Date(r.ts);
+  document.getElementById('mName').textContent=r.user.name;
+  document.getElementById('mMeta').innerHTML=`يدرّس دبلوم ${d.name} ${d.icon} • ${r.user.branch} • هوية ${r.user.id} • ${dt.toLocaleString('ar-EG')}`;
+  let h="";
+  // Part 1
+  h+=`<div class="sec-h">🧭 الجزء الأول — خريطة المهارات</div>`;
+  if((r.domains||[]).length){
+    r.domains.forEach(dm=>{
+      h+=`<div class="dom-block"><div class="dbh"><span class="dbt">${dm.icon} ${dm.name}</span>${dm.level?`<span class="lvl-pill">${dm.level}</span>`:''}</div>`;
+      if(dm.skills&&dm.skills.length)h+=`<div class="dbs">`+dm.skills.map(s=>`<span class="mini">${s}</span>`).join('')+`</div>`;
+      if(dm.exp&&dm.exp.trim())h+=`<div class="dbe">📌 ${escapeHtml(dm.exp)}</div>`;
+      h+=`</div>`;
+    });
+  }else h+=`<div class="qa"><div class="aa empty-a">لم يختر مجالات خارج تخصصه.</div></div>`;
+  h+=`<div class="qa"><div class="qq">أبرز المهارات الشخصية (Soft Skills)</div><div class="aa ${(r.soft||[]).length?'':'empty-a'}">${(r.soft||[]).length?r.soft.join('، '):'—'}</div></div>`;
+  h+=`<div class="qa"><div class="qq">خبرات/أدوار سابقة أخرى</div><div class="aa ${r.otherExp&&r.otherExp.trim()?'':'empty-a'}">${r.otherExp&&r.otherExp.trim()?escapeHtml(r.otherExp):'—'}</div></div>`;
+  h+=`<div class="qa"><div class="qq">الشهادات والدورات</div><div class="aa ${r.certsText&&r.certsText.trim()?'':'empty-a'}">${r.certsText&&r.certsText.trim()?escapeHtml(r.certsText):'—'}</div>`;
+  if(r.certs&&r.certs.length){h+=`<div class="cert-thumbs">`+r.certs.map(c=>{const img=c.type.startsWith('image');return `<a href="${c.data}" download="${c.name}" target="_blank">${img?`<img src="${c.data}"/>`:'📄'} ${c.name}</a>`;}).join('')+`</div>`;}
+  h+=`</div>`;
+  // Part 2 — تقييم بالذكاء الاصطناعي (LLM) مع إمكانية تعديل يدوي اختياري
+  const graded=r.graded && r.scorePct!=null;
+  curEval={idx:i,scores:(r.scores?r.scores.slice():(r.test||[]).map(()=>0)),note:r.evalNote||''};
+  const passNow=graded && r.scorePct>=PASS_THRESHOLD;
+  const gbadge=graded
+    ? `<span class="score-badge ${passNow?'sb-pass':'sb-fail'}" style="margin-inline-start:6px">🤖 تقييم AI: ${r.scorePct}% ${passNow?'✅ ناجح':'❌ راسب'}</span>`
+    : `<span class="score-badge sb-none" style="margin-inline-start:6px">لم يُقيَّم بعد</span>`;
+  h+=`<div class="sec-h">📝 الجزء الثاني — الاختبار التخصصي ${gbadge}</div>`;
+  if(graded && r.aiOverall!=null){const hi=r.aiOverall>=60;
+    h+=`<div class="dom-block" style="border-right:3px solid ${hi?'var(--danger)':'var(--jade)'}">
+      <b>✍️🤖 كشف الكتابة بالذكاء الاصطناعي:</b> <span style="font-weight:800;color:${hi?'var(--danger)':'var(--jade-deep)'}">${r.aiOverall}%</span>
+      <div class="dbe" style="color:var(--slate-2)">${hi?'مؤشر مرتفع — يُرجّح استخدام ذكاء اصطناعي (مؤشّر استرشادي وليس دليلاً قاطعاً).':'مؤشر منخفض — الإجابات تبدو أقرب للكتابة الشخصية.'}</div></div>`;}
+  if(graded && r.gradeNotes)h+=`<div class="dom-block" style="border-right:3px solid var(--brass)"><b>🧠 ملاحظات المقيّم الآلي:</b><div class="dbe">${escapeHtml(r.gradeNotes)}</div></div>`;
+  (r.test||[]).forEach((t,qi)=>{const cat=CATLBL[t.cat]||{t:'سؤال'};const sc=curEval.scores[qi];
+    const af=(r.aiFlags&&r.aiFlags[qi]!=null)?r.aiFlags[qi]:null;
+    const aiTag=(graded&&af!=null)?` <span style="font-size:.72rem;font-weight:800;color:${af>=60?'var(--danger)':'var(--slate-2)'}">• اشتباه AI ${af}%</span>`:'';
+    h+=`<div class="qa"><div class="cat">${cat.t}${graded?` — الدرجة: <b>${sc}/5</b>`:''}${aiTag}</div><div class="qq">${t.q}</div>
+      <div class="aa ${t.a&&t.a.trim()?'':'empty-a'}">${t.a&&t.a.trim()?escapeHtml(t.a):'— لم تتم الإجابة —'}</div>
+      <div class="score-box"><span class="sl">تعديل يدوي (اختياري):</span><div class="score-seg" id="ss${qi}">`+
+      [0,1,2,3,4,5].map(v=>`<button type="button" class="${sc===v?'on':''}" onclick="setScore(${qi},${v})">${v}</button>`).join('')+
+      `</div></div></div>`;});
+  h+=`<div class="eval-bar">
+      <div>النتيجة: <span class="eval-score" id="evalScoreVal">—</span></div>
+      <textarea class="control eval-note" id="evalNote" placeholder="ملاحظات (اختياري)…" oninput="curEval.note=this.value">${escapeHtml(curEval.note)}</textarea>
+      <button class="btn" onclick="saveEval()">💾 حفظ التعديل اليدوي</button>
+    </div>`;
+  document.getElementById('mBody').innerHTML=h;
+  document.getElementById('modalBg').classList.add('show');
+  updateEvalScore();
+}
+let curEval={idx:null,scores:[],note:''};
+function setScore(qi,v){curEval.scores[qi]=v;
+  document.querySelectorAll('#ss'+qi+' button').forEach(b=>b.classList.toggle('on',+b.textContent===v));
+  updateEvalScore();}
+function evalPct(){const n=curEval.scores.length;if(!n)return 0;return Math.round(curEval.scores.reduce((a,b)=>a+(+b||0),0)/(n*5)*100);}
+function updateEvalScore(){const pct=evalPct();const el=document.getElementById('evalScoreVal');if(!el)return;
+  const pass=pct>=PASS_THRESHOLD;el.textContent=pct+"% "+(pass?"✅ ناجح":"❌ راسب");
+  el.style.color=pass?"var(--jade-deep)":"var(--danger)";}
+async function saveEval(){
+  const r=ALL[curEval.idx];r.scores=curEval.scores.slice();r.scorePct=evalPct();r.evaluated=true;r.graded=true;r.evalNote=curEval.note;
+  await dbUpdateEval(r);
+  toast("تم الحفظ «"+r.user.name+"» — "+r.scorePct+"%");
+  renderStats();renderList();closeModal();
+}
+function closeModal(){document.getElementById('modalBg').classList.remove('show');}
+function escapeHtml(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+function exportData(){
+  if(!ALL.length){toast("لا توجد بيانات للتصدير");return;}
+  if(typeof XLSX==='undefined'){exportCSV();return;}   // fallback لو المكتبة ماتحمّلتش
+  const rtl=ws=>{ws['!views']=[{RTL:true}];return ws;};
+  const wb=XLSX.utils.book_new();
+
+  // 1) ملخّص المدرّبين
+  const s1=ALL.map(r=>({
+    "الاسم":r.user.name,"رقم الهوية":r.user.id,"الفرع":r.user.branch,
+    "الدبلوم الذي يدرّسه":"دبلوم "+DIPLOMAS[r.user.diploma].name,
+    "نتيجة الاختبار %":r.evaluated?r.scorePct:"",
+    "الحالة":r.evaluated?(r.scorePct>=PASS_THRESHOLD?"ناجح":"راسب"):"لم يُقيَّم",
+    "عدد المهارات خارج التخصص":(r.domains||[]).length,
+    "أبرز المهارات":(r.domains||[]).map(x=>x.name).join("، "),
+    "Soft Skills":(r.soft||[]).join("، "),
+    "عدد الشهادات":r.certs?r.certs.length:0,
+    "ملاحظات المشرف":r.evalNote||"",
+    "التاريخ":new Date(r.ts).toLocaleString('ar-EG'),
+  }));
+  const ws1=XLSX.utils.json_to_sheet(s1);
+  ws1['!cols']=[{wch:20},{wch:13},{wch:24},{wch:26},{wch:13},{wch:11},{wch:9},{wch:34},{wch:26},{wch:9},{wch:26},{wch:20}];
+  XLSX.utils.book_append_sheet(wb,rtl(ws1),"المدرّبون");
+
+  // 2) خريطة المهارات (صف لكل مجال)
+  const s2=[];
+  ALL.forEach(r=>(r.domains||[]).forEach(dm=>s2.push({
+    "الاسم":r.user.name,"رقم الهوية":r.user.id,"المجال":dm.name,"المستوى":dm.level||"",
+    "المهارات الفرعية":(dm.skills||[]).join("، "),"مشروع / خبرة":dm.exp||"",
+  })));
+  const ws2=XLSX.utils.json_to_sheet(s2.length?s2:[{"الاسم":"",'المجال':""}]);
+  ws2['!cols']=[{wch:20},{wch:13},{wch:24},{wch:10},{wch:40},{wch:40}];
+  XLSX.utils.book_append_sheet(wb,rtl(ws2),"خريطة المهارات");
+
+  // 3) إجابات الاختبار (صف لكل سؤال)
+  const s3=[];
+  ALL.forEach(r=>(r.test||[]).forEach((t,qi)=>s3.push({
+    "الاسم":r.user.name,"الدبلوم":DIPLOMAS[r.user.diploma].name,
+    "نوع السؤال":(CATLBL[t.cat]||{t:''}).t,"السؤال":t.q,"الإجابة":(t.a||"").trim(),
+    "الدرجة (من 5)":r.scores?(r.scores[qi]??""):"",
+  })));
+  const ws3=XLSX.utils.json_to_sheet(s3.length?s3:[{"الاسم":"","السؤال":""}]);
+  ws3['!cols']=[{wch:20},{wch:22},{wch:12},{wch:50},{wch:60},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,rtl(ws3),"إجابات الاختبار");
+
+  XLSX.writeFile(wb,"تقييم_المدرّبين.xlsx");
+  toast("تم تصدير ملف Excel");
+}
+function exportCSV(){
+  const rows=[["الاسم","رقم الهوية","الفرع","الدبلوم","نتيجة %","الحالة","المهارات","Soft Skills","التاريخ"]];
+  ALL.forEach(r=>rows.push([r.user.name,r.user.id,r.user.branch,"دبلوم "+DIPLOMAS[r.user.diploma].name,
+    r.evaluated?r.scorePct:"",r.evaluated?(r.scorePct>=PASS_THRESHOLD?"ناجح":"راسب"):"لم يُقيَّم",
+    (r.domains||[]).map(x=>x.name+"("+(x.level||'-')+")").join(" ، "),(r.soft||[]).join(" ، "),new Date(r.ts).toLocaleString('ar-EG')]));
+  const csv="\uFEFF"+rows.map(row=>row.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download="تقييم_المدرّبين.csv";a.click();toast("تم التصدير (CSV)");
+}
+let toastT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);}
+
+boot();
+/* دخول المشرف المخفي: افتح رابط الموقع وحُط في آخره #admin
+   مثال: https://موقعك.github.io/#admin */
+function checkAdminHash(){ if((location.hash||'').toLowerCase()==='#admin') goAnalytics(); }
+window.addEventListener('hashchange',checkAdminHash);
+checkAdminHash();
+</script>
+</body>
+</html>
