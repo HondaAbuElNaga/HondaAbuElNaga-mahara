@@ -472,8 +472,8 @@ const BRAND="منصّة تقييم المدرّبين";
    1) اعمل مشروع على supabase.com
    2) من Project Settings → API انسخ:  Project URL  و  anon public key
    3) الصقهم هنا. لو سيبتهم فاضيين، التطبيق يشتغل كنسخة تجريبية بدون تخزين مشترك. */
-const SUPABASE_URL="";        // مثال: https://abcdxyz.supabase.co
-const SUPABASE_ANON_KEY="";   // anon public key
+const SUPABASE_URL="https://wlvqwcluaujvpaoinytb.supabase.co";        // مثال: https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY="sb_publishable_7DVC1RRNs64a2x-7Q1IGZw_wNAvOhzy";    // anon public key
 const USE_SUPABASE = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
 const sb = USE_SUPABASE ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
 
