@@ -472,8 +472,8 @@ const BRAND="منصّة تقييم المدرّبين";
    1) اعمل مشروع على supabase.com
    2) من Project Settings → API انسخ:  Project URL  و  anon public key
    3) الصقهم هنا. لو سيبتهم فاضيين، التطبيق يشتغل كنسخة تجريبية بدون تخزين مشترك. */
-const SUPABASE_URL="https://wlvqwcluaujvpaoinytb.supabase.co";        // مثال: https://abcdxyz.supabase.co
-const SUPABASE_ANON_KEY="sb_publishable_7DVC1RRNs64a2x-7Q1IGZw_wNAvOhzy";   // anon public key
+const SUPABASE_URL="";        // مثال: https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY="";   // anon public key
 const USE_SUPABASE = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
 const sb = USE_SUPABASE ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
 
@@ -596,7 +596,10 @@ async function dbFetchAll(){
     const {data,error}=await sb.from('submissions').select('*').order('created_at',{ascending:false});
     if(error)throw error;
     return (data||[]).map(row=>{const rec=row.data||{};rec._rowid=row.id;
-      rec.ts=rec.ts||new Date(row.created_at).getTime();return rec;});
+      rec.ts=rec.ts||new Date(row.created_at).getTime();
+      rec.user=rec.user||{name:row.name||'—',id:row.national_id||'',branch:row.branch||'—',diploma:row.diploma||''};
+      rec.test=rec.test||[]; rec.domains=rec.domains||[]; rec.soft=rec.soft||[]; rec.certs=rec.certs||[];
+      return rec;});
   }
   const keys=await stList("sub:");const arr=[];
   for(const k of keys){const v=await stGet(k);if(v){try{arr.push(JSON.parse(v));}catch(e){}}}
@@ -1002,11 +1005,12 @@ async function exitDash(){ if(sb){try{await sb.auth.signOut();}catch(e){}} showS
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('analytics').classList.contains('active')&&document.getElementById('gate').style.display!=='none')checkGate();});
 
 async function loadDash(){
-  const grid=document.getElementById('subGrid');if(grid)grid.innerHTML=`<div class="empty"><p>… جارٍ التحميل</p></div>`;
+  const grid=document.getElementById('subGrid');if(grid)grid.innerHTML=`<div class="empty"><p>… جارٍ تحميل البيانات</p></div>`;
   try{ALL=await dbFetchAll();}
   catch(e){ALL=[];toast("تعذّر جلب البيانات: "+(e.message||e));}
-  renderStats();renderSkillMap();renderList();
-  gradePending();   // يبدأ التقييم بالـLLM تلقائياً بمجرد فتح اللوحة (بدون أي ضغط)
+  renderStats();renderSkillMap();
+  await gradePending();   // يقيّم الأول
+  renderList();           // ثم يعرض النتائج المُقيَّمة
 }
 
 /* ================= التقييم بالـLLM (OpenAI) عبر Supabase Edge Function ================= */
@@ -1015,7 +1019,7 @@ function aiBanner(msg,show=true){const b=document.getElementById('aiBanner');if(
 
 async function gradeRecordLLM(r){
   const {data,error}=await sb.functions.invoke(GRADE_FN,{body:{
-    test:r.test,diploma:(DIPLOMAS[r.user.diploma]&&DIPLOMAS[r.user.diploma].name)||r.user.diploma,name:r.user.name}});
+    test:r.test,diploma:(DIPLOMAS[r.user.diploma]&&(DIPLOMAS[r.user.diploma]||{name:r.user.diploma||"—"}).name)||r.user.diploma,name:r.user.name}});
   if(error)throw new Error(error.message||"function error");
   if(!data||data.error)throw new Error((data&&data.error)||"grade failed");
   r.scores=data.scores; r.scorePct=data.scorePct; r.gradeNotes=data.notes||"";
@@ -1025,7 +1029,7 @@ async function gradeRecordLLM(r){
 async function gradePending(){
   if(!sb){aiBanner("⚠️ التقييم بالذكاء الاصطناعي يحتاج ربط Supabase أولاً.");setTimeout(()=>aiBanner('',false),5000);return;}
   if(AI_LOADING)return;
-  const pending=ALL.filter(r=>!r.graded);
+  const pending=ALL.filter(r=>!r.graded && r.test && r.test.length);
   if(!pending.length)return;
   AI_LOADING=true;
   let done=0,failed=0;
@@ -1078,6 +1082,7 @@ function renderList(){
   const fs=document.getElementById('anSkill').value;const fl=document.getElementById('anLevel').value;
   const flVal=fl?levelVal(fl):0;
   let rows=ALL.filter(r=>{
+    if(!r.graded)return false;   // لا يُعرض المدرّب إلا بعد اكتمال التقييم
     if(fd&&r.user.diploma!==fd)return false;
     if(fb&&r.user.branch!==fb)return false;
     if(q&&!(r.user.name.includes(q)||r.user.id.includes(q)))return false;
@@ -1088,7 +1093,7 @@ function renderList(){
   if(!rows.length){grid.innerHTML=`<div class="empty"><svg class="em-seal" viewBox="0 0 90 90">${sealSVG(45,45,42,"∅","#8b90ab","#c99a3f")}</svg><p>لا توجد نتائج مطابقة${fs?' — جرّب مستوى أقل أو مجالاً آخر.':'. بمجرد أن يُكمل مدرّب الرحلة والاختبار ستظهر هنا.'}</p></div>`;return;}
   let head="";
   if(fs)head=`<div class="dom-tip" style="margin:0 0 4px">🎯 <b>${rows.length}</b> مدرّب يتقن «${DOMAINS[fs].icon} ${DOMAINS[fs].name}»${fl?` بمستوى ${fl} فأعلى`:''} — مرتّبين حسب المستوى.</div>`;
-  grid.innerHTML=head+rows.map(r=>{const d=DIPLOMAS[r.user.diploma];const dt=new Date(r.ts);const gi=ALL.indexOf(r);
+  grid.innerHTML=head+rows.map(r=>{const d=DIPLOMAS[r.user.diploma]||{icon:"❓",name:"غير محدد",desc:""};const dt=new Date(r.ts);const gi=ALL.indexOf(r);
     let domTags;
     if(fs){const hit=r.domains.find(x=>x.key===fs);
       domTags=`<span class="tag hit">${hit.icon} ${hit.name} — ${hit.level||'—'}</span>`+
@@ -1105,7 +1110,7 @@ function renderList(){
       <div class="meta">${domTags}</div></div>`;}).join('');
 }
 function openDetail(i){
-  const r=ALL[i];const d=DIPLOMAS[r.user.diploma];const dt=new Date(r.ts);
+  const r=ALL[i];const d=DIPLOMAS[r.user.diploma]||{icon:"❓",name:"غير محدد",desc:""};const dt=new Date(r.ts);
   document.getElementById('mName').textContent=r.user.name;
   document.getElementById('mMeta').innerHTML=`يدرّس دبلوم ${d.name} ${d.icon} • ${r.user.branch} • هوية ${r.user.id} • ${dt.toLocaleString('ar-EG')}`;
   let h="";
@@ -1180,7 +1185,7 @@ function exportData(){
   // 1) ملخّص المدرّبين
   const s1=ALL.map(r=>({
     "الاسم":r.user.name,"رقم الهوية":r.user.id,"الفرع":r.user.branch,
-    "الدبلوم الذي يدرّسه":"دبلوم "+DIPLOMAS[r.user.diploma].name,
+    "الدبلوم الذي يدرّسه":"دبلوم "+(DIPLOMAS[r.user.diploma]||{name:r.user.diploma||"—"}).name,
     "نتيجة الاختبار %":r.evaluated?r.scorePct:"",
     "الحالة":r.evaluated?(r.scorePct>=PASS_THRESHOLD?"ناجح":"راسب"):"لم يُقيَّم",
     "عدد المهارات خارج التخصص":(r.domains||[]).length,
@@ -1207,7 +1212,7 @@ function exportData(){
   // 3) إجابات الاختبار (صف لكل سؤال)
   const s3=[];
   ALL.forEach(r=>(r.test||[]).forEach((t,qi)=>s3.push({
-    "الاسم":r.user.name,"الدبلوم":DIPLOMAS[r.user.diploma].name,
+    "الاسم":r.user.name,"الدبلوم":(DIPLOMAS[r.user.diploma]||{name:r.user.diploma||"—"}).name,
     "نوع السؤال":(CATLBL[t.cat]||{t:''}).t,"السؤال":t.q,"الإجابة":(t.a||"").trim(),
     "الدرجة (من 5)":r.scores?(r.scores[qi]??""):"",
   })));
@@ -1220,7 +1225,7 @@ function exportData(){
 }
 function exportCSV(){
   const rows=[["الاسم","رقم الهوية","الفرع","الدبلوم","نتيجة %","الحالة","المهارات","Soft Skills","التاريخ"]];
-  ALL.forEach(r=>rows.push([r.user.name,r.user.id,r.user.branch,"دبلوم "+DIPLOMAS[r.user.diploma].name,
+  ALL.forEach(r=>rows.push([r.user.name,r.user.id,r.user.branch,"دبلوم "+(DIPLOMAS[r.user.diploma]||{name:r.user.diploma||"—"}).name,
     r.evaluated?r.scorePct:"",r.evaluated?(r.scorePct>=PASS_THRESHOLD?"ناجح":"راسب"):"لم يُقيَّم",
     (r.domains||[]).map(x=>x.name+"("+(x.level||'-')+")").join(" ، "),(r.soft||[]).join(" ، "),new Date(r.ts).toLocaleString('ar-EG')]));
   const csv="\uFEFF"+rows.map(row=>row.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
